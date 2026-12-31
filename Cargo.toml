@@ -33,7 +33,6 @@ all = { level = "warn", priority = -1 }
 lto = "thin"
 codegen-units = 1
 panic = "unwind"
-debug = "line-tables-only"
 
 [profile.dev]
 opt-level = 1
