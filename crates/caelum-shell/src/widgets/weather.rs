@@ -203,19 +203,28 @@ mod tests {
         save(&h, popup, "forecast.png");
         // Page through tomorrow: all 24 hours, more than one page at any
         // time of day (today's cards run from an hour ago to midnight, so
-        // in the evening they fit on one page).
-        let tree = h.access_tree(popup).expect("the popup's access tree");
-        let mut days: Vec<_> = tree
-            .nodes
-            .values()
-            .filter(|n| n.access.role == Role::Button && n.bounds.h == 52.0)
-            .map(|n| n.bounds)
-            .collect();
-        days.sort_by(|a, b| a.y.total_cmp(&b.y));
-        let day = days.get(1).expect("each day is a row to press");
-        h.click(popup, Point::new(day.x + day.w / 2.0, day.y + day.h / 2.0));
+        // in the evening they fit on one page). Close today first: under its
+        // open hours, tomorrow's row can lie below the visible list.
+        let rows = |h: &Headless<Shell>| {
+            let tree = h.access_tree(popup).expect("the popup's access tree");
+            let mut days: Vec<_> = tree
+                .nodes
+                .values()
+                .filter(|n| n.access.role == Role::Button && n.bounds.h == 52.0)
+                .map(|n| n.bounds)
+                .collect();
+            days.sort_by(|a, b| a.y.total_cmp(&b.y));
+            assert_eq!(days.len(), 5, "each day is a row to press");
+            days
+        };
+        for day in 0..2 {
+            let r = rows(&h)[day];
+            h.click(popup, Point::new(r.x + r.w / 2.0, r.y + r.h / 2.0));
+        }
+        let days = rows(&h);
+        assert!(days[1].y - days[0].y < 100.0, "today is closed: {days:?}");
+        assert!(days[2].y - days[1].y > 200.0, "tomorrow is open: {days:?}");
         let tomorrow = pixels(&h);
-        assert_ne!(forecast, tomorrow, "tomorrow's hours are shown");
         h.send(Msg::Widget(1, Arc::new(PopupMsg::Hours(1))));
         assert_ne!(tomorrow, pixels(&h), "the next hours are shown");
         save(&h, popup, "forecast-next.png");
