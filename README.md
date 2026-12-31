@@ -20,13 +20,13 @@ You need Linux with systemd, PipeWire, polkit and xdg-desktop-portal, a graphics
 On Fedora:
 
 ```sh
-sudo dnf install git cargo gcc gcc-c++ pkgconf-pkg-config clang-devel libinput-devel libseat-devel systemd-devel mesa-libgbm-devel libxkbcommon-devel pipewire-devel libqalculate xorg-x11-server-Xwayland
+sudo dnf install git cargo gcc gcc-c++ pkgconf-pkg-config clang-devel libinput-devel libseat-devel systemd-devel mesa-libgbm-devel libxkbcommon-devel pipewire-devel libqalculate libxkbcommon-x11 xorg-x11-server-Xwayland
 git clone https://github.com/draconitic-labs/caelum-desktop
 cd caelum-desktop
 ./install.sh
 ```
 
-The build took 11 minutes on four cores here and stays under 5 GB of memory. `install.sh` puts the programs in `~/.local/bin` and Caelum's service files in your own configuration folder. It needs no root and changes nothing in the session you're in. At the end it prints one `sudo` line that adds Caelum to the login screen. Run it, log out and pick **Caelum**.
+On four cores the build takes about 10 minutes and up to 5 GB of memory. `install.sh` puts the programs in `~/.local/bin` and Caelum's service files in your own configuration folder. It needs no root and changes nothing in the session you're in. At the end it prints one `sudo` line that adds Caelum to the login screen. Run it, log out and pick **Caelum**.
 
 If the compositor can't start, you land back on the login screen with your other desktops still listed.
 
@@ -36,7 +36,8 @@ On Debian and Ubuntu the packages are `build-essential pkg-config libclang-dev l
 
 ```sh
 caelum-session --dry-run                 # what a real session would start
-caelum-comp --backend winit              # the compositor in a window
+caelum-comp --backend winit --socket look &  # an empty desktop in a window
+WAYLAND_DISPLAY=look caelum-shell        # its panel, icons and wallpaper
 caelum-import                            # the settings it would take from Plasma
 ```
 
