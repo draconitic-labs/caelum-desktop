@@ -1,0 +1,30 @@
+--- a/src/wayland/shell/xdg/dialog.rs
++++ b/src/wayland/shell/xdg/dialog.rs
+@@ -79,8 +79,9 @@ use wayland_protocols::xdg::dialog::v1::server::{
+     xdg_wm_dialog_v1::{self, XdgWmDialogV1},
+ };
+ use wayland_server::{
+-    backend::GlobalId, protocol::wl_surface::WlSurface, Client, DataInit, Dispatch, DisplayHandle,
+-    GlobalDispatch, New, Resource,
++    backend::{ClientId, GlobalId},
++    protocol::wl_surface::WlSurface,
++    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
+ };
+ 
+ use super::{ToplevelSurface, XdgShellHandler};
+@@ -241,6 +242,15 @@ impl<D: XdgDialogHandler> Dispatch<XdgDialogV1, ToplevelSurface, D> for XdgDialo
+             _ => unreachable!(),
+         }
+     }
++
++    /// A client that disconnects sends no `destroy`. The dialog holds its
++    /// toplevel, so a toplevel still holding the dialog would keep both, and
++    /// the surface with everything attached to it, for good.
++    fn destroyed(_: &mut D, _: ClientId, _: &XdgDialogV1, toplevel: &ToplevelSurface) {
++        if let Some(data) = toplevel.xdg_toplevel().data::<XdgShellSurfaceUserData>() {
++            data.dialog.lock().unwrap().take();
++        }
++    }
+ }
+ 
+ /// Returns true if changed

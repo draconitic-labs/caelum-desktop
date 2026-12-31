@@ -1,0 +1,16 @@
+[package]
+name = "caelum-msg"
+description = "Send requests to the Caelum compositor and print its events"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+caelum-config.workspace = true
+caelum-ipc.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

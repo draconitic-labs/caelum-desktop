@@ -1,0 +1,28 @@
+--- a/src/wayland/xwayland_shell.rs
++++ b/src/wayland/xwayland_shell.rs
+@@ -111,9 +111,10 @@ impl XWaylandShellState {
+         self.global.clone()
+     }
+ 
+-    /// Retrieves the surface for a given serial.
++    /// Retrieves the surface for a given serial, if it still exists: an
++    /// Xwayland that was started again counts from the beginning.
+     pub fn surface_for_serial(&self, serial: u64) -> Option<WlSurface> {
+-        self.by_serial.get(&serial).cloned()
++        self.by_serial.get(&serial).filter(|s| s.is_alive()).cloned()
+     }
+ }
+ 
+@@ -300,9 +301,9 @@ fn serial_commit_hook<D: XWaylandShellHandler + XwmHandler + 'static>(
+                     }
+                 } else {
+                     // this is necessary for the atom-handler to look up the matching surface
+-                    XWaylandShellHandler::xwayland_shell_state(state)
+-                        .by_serial
+-                        .insert(serial, surface.clone());
++                    let by_serial = &mut XWaylandShellHandler::xwayland_shell_state(state).by_serial;
++                    by_serial.retain(|_, s| s.is_alive());
++                    by_serial.insert(serial, surface.clone());
+                 }
+             }
+         }

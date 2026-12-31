@@ -1,0 +1,541 @@
+# What a first login starts with where there is no Plasma to take settings
+# from: a panel, Plasma's own standard shortcuts and a wallpaper. The user's
+# caelum.toml is written from this once and is theirs from then on.
+
+[desktop.wallpaper]
+kind = "shader"
+package = "aurora"
+
+[[panel]]
+edge = "bottom"
+thickness = 44
+
+[[panel.widget]]
+kind = "launcher"
+[[panel.widget]]
+kind = "window_list"
+[[panel.widget]]
+kind = "spacer"
+expand = true
+[[panel.widget]]
+kind = "pager"
+[[panel.widget]]
+kind = "system_tray"
+items = ["clipboard", "devices", "display", "network", "volume", "notifications"]
+[[panel.widget]]
+kind = "clock"
+show_date = true
+[[panel.widget]]
+kind = "show_desktop"
+
+[[shortcut]]
+keys = ["Super+Alt+l"]
+action = "keyboard_layout_last"
+kde = "KDE Keyboard Layout Switcher/Switch to Last-Used Keyboard Layout"
+
+[[shortcut]]
+keys = ["Super+Alt+k"]
+action = "keyboard_layout_next"
+kde = "KDE Keyboard Layout Switcher/Switch to Next Keyboard Layout"
+
+[[shortcut]]
+keys = ["XF86AudioLowerVolume"]
+action = "volume_down"
+step = 5
+kde = "kmix/decrease_volume"
+
+[[shortcut]]
+keys = ["Shift+XF86AudioLowerVolume"]
+action = "volume_down"
+step = 1
+kde = "kmix/decrease_volume_small"
+
+[[shortcut]]
+keys = ["XF86AudioRaiseVolume"]
+action = "volume_up"
+step = 5
+kde = "kmix/increase_volume"
+
+[[shortcut]]
+keys = ["Shift+XF86AudioRaiseVolume"]
+action = "volume_up"
+step = 1
+kde = "kmix/increase_volume_small"
+
+[[shortcut]]
+keys = ["XF86AudioMicMute", "Super+XF86AudioMute"]
+action = "mic_mute_toggle"
+kde = "kmix/mic_mute"
+
+[[shortcut]]
+keys = ["XF86AudioMute"]
+action = "mute_toggle"
+kde = "kmix/mute"
+
+[[shortcut]]
+keys = ["XF86ScreenSaver", "Super+l"]
+action = "lock"
+kde = "ksmserver/Lock Session"
+
+[[shortcut]]
+keys = ["Ctrl+Alt+Delete"]
+action = "logout_prompt"
+kde = "ksmserver/Log Out"
+
+[[shortcut]]
+keys = ["Super+Ctrl+a"]
+action = "activate_urgent"
+kde = "kwin/Activate Window Demanding Attention"
+
+[[shortcut]]
+keys = ["Super+t"]
+action = "edit_tiles"
+kde = "kwin/Edit Tiles"
+
+[[shortcut]]
+keys = ["Ctrl+F9", "Super+F9"]
+action = "present_windows"
+scope = "desktop"
+kde = "kwin/Expose"
+
+[[shortcut]]
+keys = ["XF86LaunchC", "Ctrl+F10", "Super+F10"]
+action = "present_windows"
+scope = "all_desktops"
+kde = "kwin/ExposeAll"
+
+[[shortcut]]
+keys = ["Ctrl+F7", "Super+F7"]
+action = "present_windows"
+scope = "app"
+kde = "kwin/ExposeClass"
+
+[[shortcut]]
+keys = ["Super+g"]
+action = "grid"
+kde = "kwin/Grid View"
+
+[[shortcut]]
+keys = ["Super+Ctrl+Escape"]
+action = "kill_window"
+kde = "kwin/Kill Window"
+
+[[shortcut]]
+keys = ["Super+F6"]
+action = "move_mouse_to_center"
+kde = "kwin/MoveMouseToCenter"
+
+[[shortcut]]
+keys = ["Super+F5"]
+action = "move_mouse_to_focus"
+kde = "kwin/MoveMouseToFocus"
+
+[[shortcut]]
+keys = ["Super+w"]
+action = "overview"
+kde = "kwin/Overview"
+
+[[shortcut]]
+keys = ["Super+d"]
+action = "show_desktop"
+kde = "kwin/Show Desktop"
+
+[[shortcut]]
+keys = ["Super+Ctrl+Down"]
+action = "switch_desktop_relative"
+direction = "down"
+kde = "kwin/Switch One Desktop Down"
+
+[[shortcut]]
+keys = ["Super+Ctrl+Up"]
+action = "switch_desktop_relative"
+direction = "up"
+kde = "kwin/Switch One Desktop Up"
+
+[[shortcut]]
+keys = ["Super+Ctrl+Left"]
+action = "switch_desktop_relative"
+direction = "left"
+kde = "kwin/Switch One Desktop to the Left"
+
+[[shortcut]]
+keys = ["Super+Ctrl+Right"]
+action = "switch_desktop_relative"
+direction = "right"
+kde = "kwin/Switch One Desktop to the Right"
+
+[[shortcut]]
+keys = ["Super+Alt+Down"]
+action = "focus_direction"
+direction = "down"
+kde = "kwin/Switch Window Down"
+
+[[shortcut]]
+keys = ["Super+Alt+Left"]
+action = "focus_direction"
+direction = "left"
+kde = "kwin/Switch Window Left"
+
+[[shortcut]]
+keys = ["Super+Alt+Right"]
+action = "focus_direction"
+direction = "right"
+kde = "kwin/Switch Window Right"
+
+[[shortcut]]
+keys = ["Super+Alt+Up"]
+action = "focus_direction"
+direction = "up"
+kde = "kwin/Switch Window Up"
+
+[[shortcut]]
+keys = ["Ctrl+F1", "Super+F1"]
+action = "switch_desktop"
+index = 0
+kde = "kwin/Switch to Desktop 1"
+
+[[shortcut]]
+keys = ["Ctrl+F2", "Super+F2"]
+action = "switch_desktop"
+index = 1
+kde = "kwin/Switch to Desktop 2"
+
+[[shortcut]]
+keys = ["Ctrl+F3", "Super+F3"]
+action = "switch_desktop"
+index = 2
+kde = "kwin/Switch to Desktop 3"
+
+[[shortcut]]
+keys = ["Ctrl+F4", "Super+F4"]
+action = "switch_desktop"
+index = 3
+kde = "kwin/Switch to Desktop 4"
+
+[[shortcut]]
+keys = ["Alt+Tab", "Super+Tab"]
+action = "walk_windows"
+reverse = false
+same_app = false
+kde = "kwin/Walk Through Windows"
+
+[[shortcut]]
+keys = ["Alt+Shift+Tab", "Super+Shift+Tab"]
+action = "walk_windows"
+reverse = true
+same_app = false
+kde = "kwin/Walk Through Windows (Reverse)"
+
+[[shortcut]]
+keys = ["Alt+grave", "Super+grave"]
+action = "walk_windows"
+reverse = false
+same_app = true
+kde = "kwin/Walk Through Windows of Current Application"
+
+[[shortcut]]
+keys = ["Alt+asciitilde", "Super+asciitilde"]
+action = "walk_windows"
+reverse = true
+same_app = true
+kde = "kwin/Walk Through Windows of Current Application (Reverse)"
+
+[[shortcut]]
+keys = ["Alt+F4"]
+action = "close_window"
+kde = "kwin/Window Close"
+
+[[shortcut]]
+keys = ["Super+Prior"]
+action = "toggle_maximize"
+kde = "kwin/Window Maximize"
+
+[[shortcut]]
+keys = ["Super+Next"]
+action = "minimize"
+kde = "kwin/Window Minimize"
+
+[[shortcut]]
+keys = ["Super+Ctrl+Shift+Down"]
+action = "window_to_desktop_relative"
+direction = "down"
+kde = "kwin/Window One Desktop Down"
+
+[[shortcut]]
+keys = ["Super+Ctrl+Shift+Up"]
+action = "window_to_desktop_relative"
+direction = "up"
+kde = "kwin/Window One Desktop Up"
+
+[[shortcut]]
+keys = ["Super+Ctrl+Shift+Left"]
+action = "window_to_desktop_relative"
+direction = "left"
+kde = "kwin/Window One Desktop to the Left"
+
+[[shortcut]]
+keys = ["Super+Ctrl+Shift+Right"]
+action = "window_to_desktop_relative"
+direction = "right"
+kde = "kwin/Window One Desktop to the Right"
+
+[[shortcut]]
+keys = ["Alt+F3"]
+action = "window_menu"
+kde = "kwin/Window Operations Menu"
+
+[[shortcut]]
+keys = ["Super+Down"]
+action = "quick_tile"
+edge = "down"
+kde = "kwin/Window Quick Tile Bottom"
+
+[[shortcut]]
+keys = ["Super+Left"]
+action = "quick_tile"
+edge = "left"
+kde = "kwin/Window Quick Tile Left"
+
+[[shortcut]]
+keys = ["Super+Right"]
+action = "quick_tile"
+edge = "right"
+kde = "kwin/Window Quick Tile Right"
+
+[[shortcut]]
+keys = ["Super+Up"]
+action = "quick_tile"
+edge = "up"
+kde = "kwin/Window Quick Tile Top"
+
+[[shortcut]]
+keys = ["Super+BackSpace"]
+action = "restore"
+kde = "kwin/Window Restore"
+
+[[shortcut]]
+keys = ["Super+Shift+Right"]
+action = "window_to_output"
+next = true
+kde = "kwin/Window to Next Screen"
+
+[[shortcut]]
+keys = ["Super+Shift+Left"]
+action = "window_to_output"
+next = false
+kde = "kwin/Window to Previous Screen"
+
+[[shortcut]]
+keys = ["Super+Shift+Escape"]
+action = "release_input_capture"
+kde = "kwin/disableInputCapture"
+
+[[shortcut]]
+keys = ["Super+0"]
+action = "zoom"
+step = "reset"
+kde = "kwin/view_actual_size"
+
+[[shortcut]]
+keys = ["Super+plus", "Super+equal"]
+action = "zoom"
+step = "in"
+kde = "kwin/view_zoom_in"
+
+[[shortcut]]
+keys = ["Super+minus"]
+action = "zoom"
+step = "out"
+kde = "kwin/view_zoom_out"
+
+[[shortcut]]
+keys = ["XF86AudioNext"]
+action = "media_next"
+kde = "mediacontrol/nextmedia"
+
+[[shortcut]]
+keys = ["XF86AudioPause"]
+action = "media_pause"
+kde = "mediacontrol/pausemedia"
+
+[[shortcut]]
+keys = ["XF86AudioPlay"]
+action = "media_play_pause"
+kde = "mediacontrol/playpausemedia"
+
+[[shortcut]]
+keys = ["XF86AudioPrev"]
+action = "media_previous"
+kde = "mediacontrol/previousmedia"
+
+[[shortcut]]
+keys = ["XF86AudioRewind"]
+action = "media_seek"
+seconds = -5
+kde = "mediacontrol/seekbackwardmedia"
+
+[[shortcut]]
+keys = ["XF86AudioForward"]
+action = "media_seek"
+seconds = 5
+kde = "mediacontrol/seekforwardmedia"
+
+[[shortcut]]
+keys = ["XF86AudioStop"]
+action = "media_stop"
+kde = "mediacontrol/stopmedia"
+
+[[shortcut]]
+keys = ["XF86KbdBrightnessDown"]
+action = "keyboard_brightness_down"
+kde = "org_kde_powerdevil/Decrease Keyboard Brightness"
+
+[[shortcut]]
+keys = ["XF86MonBrightnessDown"]
+action = "brightness_down"
+step = 5
+kde = "org_kde_powerdevil/Decrease Screen Brightness"
+
+[[shortcut]]
+keys = ["Shift+XF86MonBrightnessDown"]
+action = "brightness_down"
+step = 1
+kde = "org_kde_powerdevil/Decrease Screen Brightness Small"
+
+[[shortcut]]
+keys = ["XF86Hibernate"]
+action = "hibernate"
+kde = "org_kde_powerdevil/Hibernate"
+
+[[shortcut]]
+keys = ["XF86KbdBrightnessUp"]
+action = "keyboard_brightness_up"
+kde = "org_kde_powerdevil/Increase Keyboard Brightness"
+
+[[shortcut]]
+keys = ["XF86MonBrightnessUp"]
+action = "brightness_up"
+step = 5
+kde = "org_kde_powerdevil/Increase Screen Brightness"
+
+[[shortcut]]
+keys = ["Shift+XF86MonBrightnessUp"]
+action = "brightness_up"
+step = 1
+kde = "org_kde_powerdevil/Increase Screen Brightness Small"
+
+[[shortcut]]
+keys = ["XF86PowerDown"]
+action = "logout_prompt"
+kde = "org_kde_powerdevil/PowerDown"
+
+[[shortcut]]
+keys = ["XF86PowerOff"]
+action = "logout_prompt"
+kde = "org_kde_powerdevil/PowerOff"
+
+[[shortcut]]
+keys = ["XF86Sleep"]
+action = "suspend"
+kde = "org_kde_powerdevil/Sleep"
+
+[[shortcut]]
+keys = ["XF86KbdLightOnOff"]
+action = "keyboard_backlight_toggle"
+kde = "org_kde_powerdevil/Toggle Keyboard Backlight"
+
+[[shortcut]]
+keys = ["XF86Battery", "Super+b"]
+action = "cycle_power_profile"
+kde = "org_kde_powerdevil/powerProfile"
+
+[[shortcut]]
+keys = ["Super", "Alt+F1"]
+action = "toggle_launcher"
+kde = "plasmashell/activate application launcher"
+
+[[shortcut]]
+keys = ["Super+1"]
+action = "activate_task_entry"
+index = 0
+kde = "plasmashell/activate task manager entry 1"
+
+[[shortcut]]
+keys = ["Super+2"]
+action = "activate_task_entry"
+index = 1
+kde = "plasmashell/activate task manager entry 2"
+
+[[shortcut]]
+keys = ["Super+3"]
+action = "activate_task_entry"
+index = 2
+kde = "plasmashell/activate task manager entry 3"
+
+[[shortcut]]
+keys = ["Super+4"]
+action = "activate_task_entry"
+index = 3
+kde = "plasmashell/activate task manager entry 4"
+
+[[shortcut]]
+keys = ["Super+5"]
+action = "activate_task_entry"
+index = 4
+kde = "plasmashell/activate task manager entry 5"
+
+[[shortcut]]
+keys = ["Super+6"]
+action = "activate_task_entry"
+index = 5
+kde = "plasmashell/activate task manager entry 6"
+
+[[shortcut]]
+keys = ["Super+7"]
+action = "activate_task_entry"
+index = 6
+kde = "plasmashell/activate task manager entry 7"
+
+[[shortcut]]
+keys = ["Super+8"]
+action = "activate_task_entry"
+index = 7
+kde = "plasmashell/activate task manager entry 8"
+
+[[shortcut]]
+keys = ["Super+9"]
+action = "activate_task_entry"
+index = 8
+kde = "plasmashell/activate task manager entry 9"
+
+[[shortcut]]
+keys = ["Super+Alt+p"]
+action = "cycle_panel_focus"
+kde = "plasmashell/cycle-panels"
+
+[[shortcut]]
+keys = ["Super+q"]
+action = "toggle_activity_manager"
+kde = "plasmashell/manage activities"
+
+[[shortcut]]
+keys = ["Super+a"]
+action = "walk_activities"
+reverse = false
+kde = "plasmashell/next activity"
+
+[[shortcut]]
+keys = ["Super+Shift+a"]
+action = "walk_activities"
+reverse = true
+kde = "plasmashell/previous activity"
+
+[[shortcut]]
+keys = ["Ctrl+F12"]
+action = "show_desktop"
+kde = "plasmashell/show dashboard"
+
+[[shortcut]]
+keys = ["Super+v"]
+action = "clipboard_menu"
+kde = "plasmashell/show-on-mouse-pos"

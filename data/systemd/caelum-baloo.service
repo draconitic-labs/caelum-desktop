@@ -1,0 +1,29 @@
+[Unit]
+Description=Baloo file indexer
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+PartOf=graphical-session.target
+# kde-baloo.service with its resource limits, but without its
+# After=plasma-workspace.target: naming that target loads Plasma's units,
+# plasma-kded6.service among them (see caelum-kwallet-pam.service).
+# baloo forks QGuiApplications, so it starts once the session is up.
+After=caelum-session.target graphical-session.target
+ConditionEnvironment=XDG_SESSION_DESKTOP=caelum
+ConditionFileIsExecutable=/usr/bin/kde-systemd-start-condition
+ConditionFileIsExecutable=/usr/libexec/kf6/baloo_file
+
+[Service]
+Type=exec
+ExecCondition=/usr/bin/kde-systemd-start-condition --condition "baloofilerc:Basic Settings:Indexing-Enabled:true"
+ExecStart=/usr/libexec/kf6/baloo_file
+# To save one note Baloo rewrites the list of every word in it, some 500 MB
+# in memory. glibc keeps those blocks once they are free, 1 GB of them soon
+# after login, because pages LMDB holds on to lie above them. jemalloc hands
+# them back, its background thread also while Baloo is idle. A library that is
+# missing is skipped with a line in the log.
+# libcaelum_baloo puts more files into a commit (crates/caelum-baloo).
+Environment="LD_PRELOAD=libjemalloc.so.2 @SHAREDIR@/libcaelum_baloo.so" MALLOC_CONF=background_thread:true
+# Only the resources nothing else needs.
+Slice=background.slice
+CPUWeight=1
+IOWeight=1
+MemoryHigh=25%

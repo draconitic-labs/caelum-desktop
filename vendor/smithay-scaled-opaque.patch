@@ -1,0 +1,29 @@
+--- a/src/backend/renderer/element/utils/elements.rs
++++ b/src/backend/renderer/element/utils/elements.rs
+@@ -81,10 +81,25 @@ impl<E: Element> Element for RescaleRenderElement<E> {
+     }
+ 
+     fn opaque_regions(&self, scale: crate::utils::Scale<f64>) -> OpaqueRegions<i32, Physical> {
++        // Only pixels that are opaque all over: rounded inwards, and an edge
++        // inside the element moved past the texels it is blended with.
++        let (from, to) = (self.element.geometry(scale).size, self.geometry(scale).size);
++        let side = |start: i32, len: i32, from: i32, to: i32| {
++            let k = to as f64 / from.max(1) as f64;
++            let blend = if from == to { 0 } else { (k / 2.0).ceil() as i32 };
++            let at = |x: i32| x as f64 * to as f64 / from.max(1) as f64;
++            let a = if start <= 0 { 0 } else { at(start).ceil() as i32 + blend };
++            let b = if start + len >= from { to } else { at(start + len).floor() as i32 - blend };
++            (a, b)
++        };
+         self.element
+             .opaque_regions(scale)
+             .into_iter()
+-            .map(|rect| rect.to_f64().upscale(self.scale).to_i32_round())
++            .filter_map(|r| {
++                let (x0, x1) = side(r.loc.x, r.size.w, from.w, to.w);
++                let (y0, y1) = side(r.loc.y, r.size.h, from.h, to.h);
++                (x0 < x1 && y0 < y1).then(|| Rectangle::from_extremities((x0, y0), (x1, y1)))
++            })
+             .collect::<OpaqueRegions<_, _>>()
+     }
+ 

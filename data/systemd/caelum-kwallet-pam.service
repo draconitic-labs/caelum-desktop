@@ -1,0 +1,26 @@
+[Unit]
+Description=Unlock the KDE wallet with the login password
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+PartOf=graphical-session.target
+# pam_kwallet's ksecretd waits on $PAM_KWALLET5_LOGIN for the session
+# environment. Until it has it and is on the bus, a wallet call
+# D-Bus-activates a second ksecretd without the key, which asks for the
+# password. So kded6 (network secrets) starts after this unit, which is up
+# once ksecretd has its names. Plasma's
+# plasma-kwallet-pam.service can't be used here: it names
+# plasma-kded6.service, and once that unit is loaded, systemd refuses
+# caelum-kded.service, which claims the same bus name.
+Before=caelum-kded.service
+# Only in a Caelum session, and only when pam_kwallet opened the session.
+ConditionEnvironment=XDG_SESSION_DESKTOP=caelum
+ConditionEnvironment=PAM_KWALLET5_LOGIN
+ConditionFileIsExecutable=/usr/libexec/pam_kwallet_init
+
+[Service]
+# Not oneshot: the environment is handed over within milliseconds, but the
+# script's socat then lingers for half a second, which held up the login.
+Type=exec
+ExecStart=/usr/libexec/pam_kwallet_init
+ExecStartPost=-/usr/bin/gdbus wait --session --timeout 5 org.kde.secretservicecompat
+TimeoutStartSec=10s
+Slice=background.slice

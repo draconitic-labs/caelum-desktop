@@ -1,0 +1,21 @@
+--- a/src/backend/renderer/gles/mod.rs
++++ b/src/backend/renderer/gles/mod.rs
+@@ -571,6 +571,18 @@ impl GlesRenderer {
+                 gl.Enable(ffi::DEBUG_OUTPUT_SYNCHRONOUS);
+                 let span = Box::into_raw(Box::new(span.clone()));
+                 gl.DebugMessageCallback(Some(gl_debug_log), span as *mut _);
++                // Notifications are only logged at debug level. NVIDIA sends one per
++                // draw call, so do not have them made when nobody reads them.
++                if !tracing::enabled!(Level::DEBUG) {
++                    gl.DebugMessageControl(
++                        ffi::DONT_CARE,
++                        ffi::DONT_CARE,
++                        ffi::DEBUG_SEVERITY_NOTIFICATION,
++                        0,
++                        std::ptr::null(),
++                        ffi::FALSE,
++                    );
++                }
+                 Some(span)
+             } else {
+                 None

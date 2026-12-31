@@ -1,0 +1,15 @@
+[package]
+name = "caelum-qalc"
+description = "KDE's calculator engine (libqalculate) as a helper process for Caelum's launcher"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[build-dependencies]
+# Already in the lockfile; compiles the C++ shim over libqalculate.
+cc = "1"
+
+[lints]
+workspace = true

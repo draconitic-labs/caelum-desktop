@@ -1,0 +1,20 @@
+name = "Aurora"
+description = "Curtains of aurora over a still mountain lake. Night, twilight and day follow the real sun, and the clouds follow the weather."
+author = "Caelum"
+# Everything here is soft, so half the pixels in each direction look the
+# same as all of them at a quarter of the cost.
+scale = 0.5
+fps = 30
+# Every motion is periodic in 4096 s, so the wrap of iTime is seamless.
+period = 4096
+budget_ms = 1.0
+
+[[pass]]
+name = "image"
+shader = "aurora.frag"
+channels = ["noise"]
+
+[params]
+intensity = { default = 1.0, min = 0.0, max = 3.0, description = "aurora brightness" }
+hue = { default = 0.0, min = -1.0, max = 1.0, description = "turns the curtains' colours" }
+layers = { default = 28, min = 8, max = 64, description = "curtain samples per pixel (cost)" }

@@ -1,0 +1,129 @@
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -199,6 +199,7 @@
+             _KDE_NET_WM_WINDOW_TYPE_OVERRIDE,
+             _NET_WM_STRUT,
+             _NET_WM_STRUT_PARTIAL,
++            _NET_WM_ICON,
+             _NET_WM_STATE_MODAL,
+             _MOTIF_WM_HINTS,
+             _NET_STARTUP_ID,
+--- a/src/xwayland/xwm/surface.rs
++++ b/src/xwayland/xwm/surface.rs
+@@ -118,6 +118,45 @@
+     bounding_shape: Option<Vec<Rectangle<i32, Client>>>,
+     // `_NET_WM_STRUT_PARTIAL` (or `_NET_WM_STRUT` along whole edges)
+     strut: Option<[u32; 12]>,
++    // `_NET_WM_ICON`, a new list on every change
++    icons: Option<Arc<Vec<WmIcon>>>,
++}
++
++/// One image of a window's `_NET_WM_ICON` (EWMH): `width` × `height`
++/// pixels, rows top first, each `0xAARRGGBB` with straight (not
++/// premultiplied) alpha.
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub struct WmIcon {
++    /// Width in pixels
++    pub width: u32,
++    /// Height in pixels
++    pub height: u32,
++    /// `width * height` ARGB pixels
++    pub pixels: Vec<u32>,
++}
++
++/// The images of a `_NET_WM_ICON` value: width, height and that many
++/// pixels, repeated. An image larger than 1024 pixels a side, or cut
++/// short, ends the list.
++pub(super) fn parse_net_wm_icon(mut data: &[u32]) -> Vec<WmIcon> {
++    let mut icons = Vec::new();
++    while let [width, height, rest @ ..] = data {
++        let (width, height) = (*width, *height);
++        if width == 0 || height == 0 || width > 1024 || height > 1024 {
++            break;
++        }
++        let n = (width * height) as usize;
++        if rest.len() < n {
++            break;
++        }
++        icons.push(WmIcon {
++            width,
++            height,
++            pixels: rest[..n].to_vec(),
++        });
++        data = &rest[n..];
++    }
++    icons
+ }
+ 
+ /// The states a client asked for in the `_NET_WM_STATE` it set before
+@@ -222,6 +261,8 @@
+     Shape,
+     /// `_NET_WM_STRUT_PARTIAL` or `_NET_WM_STRUT`
+     Strut,
++    /// `_NET_WM_ICON`
++    Icon,
+ }
+ 
+ impl X11Surface {
+@@ -275,6 +316,7 @@
+                 opacity: None,
+                 bounding_shape: None,
+                 strut: None,
++                icons: None,
+             })),
+             xdnd_active,
+             user_data: Arc::new(UserDataMap::new()),
+@@ -932,6 +974,12 @@
+             })
+     }
+ 
++    /// Returns the images of the window's `_NET_WM_ICON`, `None` without
++    /// one. Each change of the property gives a new list.
++    pub fn icons(&self) -> Option<Arc<Vec<WmIcon>>> {
++        self.state.lock().unwrap().icons.clone()
++    }
++
+     /// Returns whether the window's type list holds KDE's
+     /// `_KDE_NET_WM_WINDOW_TYPE_OVERRIDE`, which asks for no border (KWin's
+     /// `detectNoBorder`). It is a flag beside the window's type, which
+@@ -1065,6 +1113,7 @@
+         self.update_pid()?;
+         self.update_opacity()?;
+         self.update_strut()?;
++        self.update_icons()?;
+         Ok(())
+     }
+ 
+@@ -1114,6 +1163,10 @@
+                 self.update_opacity()?;
+                 Ok(Some(WmWindowProperty::Opacity))
+             }
++            atom if atom == self.atoms._NET_WM_ICON => {
++                self.update_icons()?;
++                Ok(Some(WmWindowProperty::Icon))
++            }
+             atom if atom == self.atoms._NET_WM_STRUT_PARTIAL || atom == self.atoms._NET_WM_STRUT => {
+                 self.update_strut()?;
+                 Ok(Some(WmWindowProperty::Strut))
+@@ -1208,6 +1261,21 @@
+         Ok(())
+     }
+ 
++    fn update_icons(&self) -> Result<(), ConnectionError> {
++        let conn = self.conn.upgrade().ok_or(ConnectionError::UnknownError)?;
++        // At most 4 MiB (a 1024 × 1024 image).
++        let icons = match conn
++            .get_property(false, self.window, self.atoms._NET_WM_ICON, AtomEnum::CARDINAL, 0, 1 << 20)?
++            .reply_unchecked()
++        {
++            Ok(Some(reply)) => reply.value32().map(|v| parse_net_wm_icon(&v.collect::<Vec<_>>())),
++            Ok(None) | Err(ConnectionError::ParseError(_)) => None,
++            Err(err) => return Err(err),
++        };
++        self.state.lock().unwrap().icons = icons.filter(|i| !i.is_empty()).map(Arc::new);
++        Ok(())
++    }
++
+     fn update_strut(&self) -> Result<(), ConnectionError> {
+         let conn = self.conn.upgrade().ok_or(ConnectionError::UnknownError)?;
+         let read = |atom: Atom| -> Result<Option<Vec<u32>>, ConnectionError> {

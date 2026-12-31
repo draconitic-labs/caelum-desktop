@@ -1,0 +1,17 @@
+[Unit]
+Description=Bluetooth tray icon (blueman-applet)
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+# blueman.desktop, but only once a device is paired. Before that the applet
+# and its tray process have nothing to connect, and hold 45 MB; Bluetooth
+# Manager in the launcher starts them for as long as its window is open,
+# which is where the first device gets paired.
+PartOf=graphical-session.target
+After=caelum-session.target graphical-session.target
+ConditionEnvironment=XDG_SESSION_DESKTOP=caelum
+ConditionFileIsExecutable=/usr/bin/blueman-applet
+
+[Service]
+Type=exec
+ExecCondition=/bin/sh -c 'busctl --system --auto-start=no call org.bluez / org.freedesktop.DBus.ObjectManager GetManagedObjects | grep -q "\\"Paired\\" b true"'
+ExecStart=/usr/bin/blueman-applet
+Slice=app.slice

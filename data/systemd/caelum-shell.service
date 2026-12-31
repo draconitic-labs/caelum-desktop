@@ -1,0 +1,27 @@
+[Unit]
+Description=Caelum shell: panel, widgets, notifications, desktop
+PartOf=graphical-session.target
+# Before graphical-session.target (through caelum-session.target, which
+# waits for what it wants), so applications start with the shell up.
+After=graphical-session-pre.target
+# Only in a Caelum session: the session imports this into the manager.
+ConditionEnvironment=XDG_SESSION_DESKTOP=caelum
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+# Ready (sd_notify READY=1) once the shell owns org.freedesktop.Notifications
+# and org.kde.StatusNotifierWatcher (or found them refused) and has drawn
+# its panel, so autostart after caelum-session.target finds both. The shell
+# sends it anyway after 15 s rather than fail the session.
+Type=notify
+NotifyAccess=main
+TimeoutStartSec=30
+ExecStart=@BINDIR@/caelum-shell
+Restart=on-failure
+RestartSec=1
+Slice=session.slice
+# Its program and memory stay in RAM, out of the 250 MB uresourced guarantees
+# the slice: read back from a busy disk, they hold up panel and menus.
+MemoryMin=50M
+TimeoutStopSec=5

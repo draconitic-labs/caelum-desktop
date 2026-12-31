@@ -1,0 +1,26 @@
+[Unit]
+Description=Socket to launch DrKonqi for a systemd-coredump crash
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+# DrKonqi 6.8.4's drkonqi-coredump-launcher.socket, part of Caelum's session
+# instead of plasma-core.target (naming that target loads Plasma's units).
+# For each crash systemd-coredump@.service starts DrKonqi's processor as
+# root, which sends the crash to this path (fixed in its code) when it
+# exists. Plasma's socket listens on the same path and stops with
+# plasma-core.target at a Plasma logout.
+DefaultDependencies=no
+PartOf=caelum-session.target
+After=sockets.target
+ConditionUser=!@system
+ConditionEnvironment=XDG_SESSION_DESKTOP=caelum
+
+[Socket]
+ListenSequentialPacket=/run/user/%U/drkonqi-coredump-launcher
+SocketMode=0600
+# Each crash starts caelum-drkonqi-coredump-launcher@.service.
+Accept=yes
+# As DrKonqi's: no hard limit (it would fail the unit), a soft one on
+# polling, and at most 16 crashes handled at once.
+TriggerLimitBurst=0
+PollLimitBurst=15
+PollLimitIntervalSec=2s
+MaxConnections=16

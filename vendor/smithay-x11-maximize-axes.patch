@@ -1,0 +1,86 @@
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -369,6 +369,13 @@
+     fn unmaximize_request(&mut self, xwm: XwmId, window: X11Surface) {
+         let _ = (xwm, window);
+     }
++    /// Window requests to be maximized on one axis: a `_NET_WM_STATE`
++    /// request naming one of `_NET_WM_STATE_MAXIMIZED_HORZ` and
++    /// `_NET_WM_STATE_MAXIMIZED_VERT`. `horizontal` and `vertical` are the
++    /// state the window asks for on each axis. Ignored by default.
++    fn maximize_axes_request(&mut self, xwm: XwmId, window: X11Surface, horizontal: bool, vertical: bool) {
++        let _ = (xwm, window, horizontal, vertical);
++    }
+     /// Window requests to be fullscreened.
+     fn fullscreen_request(&mut self, xwm: XwmId, window: X11Surface) {
+         let _ = (xwm, window);
+@@ -2195,6 +2202,29 @@
+                                     _ => {}
+                                 }
+                             }
++                            actions
++                                if actions.contains(&xwm.atoms._NET_WM_STATE_MAXIMIZED_HORZ)
++                                    || actions.contains(&xwm.atoms._NET_WM_STATE_MAXIMIZED_VERT) =>
++                            {
++                                // One axis: the state asked for on each.
++                                let (h, v) = surface.maximized_axes();
++                                let asked = |now: bool, atom| {
++                                    if !actions.contains(&atom) {
++                                        return now;
++                                    }
++                                    match data[0] {
++                                        0 => false,
++                                        1 => true,
++                                        2 => !now,
++                                        _ => now,
++                                    }
++                                };
++                                let horizontal = asked(h, xwm.atoms._NET_WM_STATE_MAXIMIZED_HORZ);
++                                let vertical = asked(v, xwm.atoms._NET_WM_STATE_MAXIMIZED_VERT);
++                                if (horizontal, vertical) != (h, v) {
++                                    state.maximize_axes_request(xwm_id, surface, horizontal, vertical)
++                                }
++                            }
+                             _ => {}
+                         }
+                     }
+--- a/src/xwayland/xwm/surface.rs
++++ b/src/xwayland/xwm/surface.rs
+@@ -469,6 +469,16 @@
+             && state.net_state.contains(&self.atoms._NET_WM_STATE_MAXIMIZED_VERT)
+     }
+ 
++    /// Returns on which axes the window is maximized: whether its state
++    /// holds `_NET_WM_STATE_MAXIMIZED_HORZ` and `_NET_WM_STATE_MAXIMIZED_VERT`.
++    pub fn maximized_axes(&self) -> (bool, bool) {
++        let state = self.state.lock().unwrap();
++        (
++            state.net_state.contains(&self.atoms._NET_WM_STATE_MAXIMIZED_HORZ),
++            state.net_state.contains(&self.atoms._NET_WM_STATE_MAXIMIZED_VERT),
++        )
++    }
++
+     /// Returns if the window is in the fullscreen state
+     pub fn is_fullscreen(&self) -> bool {
+         self.state
+@@ -529,6 +539,20 @@
+         Ok(())
+     }
+ 
++    /// Sets the window as maximized on each axis.
++    ///
++    /// Allows the client to reflect this state in their UI.
++    pub fn set_maximized_axes(&self, horizontal: bool, vertical: bool) -> Result<(), ConnectionError> {
++        let (h, v) = (
++            self.atoms._NET_WM_STATE_MAXIMIZED_HORZ,
++            self.atoms._NET_WM_STATE_MAXIMIZED_VERT,
++        );
++        let (mut added, mut removed) = (Vec::new(), Vec::new());
++        if horizontal { added.push(h) } else { removed.push(h) }
++        if vertical { added.push(v) } else { removed.push(v) }
++        self.change_net_state(&added, &removed)
++    }
++
+     /// Sets the window as fullscreen or not.
+     ///
+     /// Allows the client to reflect this state in their UI.

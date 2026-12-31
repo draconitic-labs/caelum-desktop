@@ -1,0 +1,16 @@
+[package]
+name = "caelum-ipc"
+description = "The messages between Caelum's compositor and its shell and tools"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+caelum-config.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

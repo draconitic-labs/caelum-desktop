@@ -1,0 +1,14 @@
+name = "Horizon"
+description = "Layered hills under the real sky, coloured by the sun and clouded by the weather."
+author = "Caelum"
+# fps caps how often an input change redraws it; it never animates.
+fps = 30
+budget_ms = 1.0
+
+[[pass]]
+name = "image"
+shader = "horizon.frag"
+channels = ["noise"]
+
+[params]
+haze = { default = 1.0, min = 0.0, max = 3.0, description = "how much air between the hills" }

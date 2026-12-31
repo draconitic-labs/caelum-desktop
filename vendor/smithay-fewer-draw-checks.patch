@@ -1,0 +1,351 @@
+--- a/src/backend/renderer/gles/mod.rs
++++ b/src/backend/renderer/gles/mod.rs
+@@ -618,6 +618,13 @@ impl GlesRenderer {
+             OUTPUT_VERTS.as_ptr() as *const _,
+             ffi::STATIC_DRAW,
+         );
++        // For good: see `draw_rects`.
++        gl.BindBuffer(ffi::ARRAY_BUFFER, vbos[0]);
++        gl.EnableVertexAttribArray(shaders::VERT);
++        gl.VertexAttribPointer(shaders::VERT, 2, ffi::FLOAT, ffi::FALSE, 0, std::ptr::null());
++        if capabilities.contains(&Capability::Instancing) {
++            gl.VertexAttribDivisor(shaders::RECT, 1);
++        }
+         gl.BindBuffer(ffi::ARRAY_BUFFER, 0);
+ 
+         context
+@@ -1835,6 +1842,37 @@ impl GlesRenderer {
+         Ok(func(&self.gl))
+     }
+ 
++    /// Draws the rectangles in `vertices` with the program in use. Its array
++    /// of corners ([`shaders::VERT`]) always stays on, and a single rectangle
++    /// goes in as an attribute that is the same for all corners: turning
++    /// arrays on and off, and one in client memory, make the driver check
++    /// everything again for each draw.
++    unsafe fn draw_rects(&self) {
++        let gl = &self.gl;
++        let instancing = self.capabilities.contains(&Capability::Instancing);
++        if let (true, &[x, y, w, h]) = (instancing, &self.vertices[..]) {
++            gl.VertexAttrib4f(shaders::RECT, x, y, w, h);
++            gl.DrawArrays(ffi::TRIANGLE_STRIP, 0, 4);
++            return;
++        }
++        let len = (self.vertices.len() / 4) as i32;
++        gl.EnableVertexAttribArray(shaders::RECT);
++        gl.VertexAttribPointer(
++            shaders::RECT,
++            4,
++            ffi::FLOAT,
++            ffi::FALSE,
++            0,
++            self.vertices.as_ptr() as *const _,
++        );
++        if instancing {
++            gl.DrawArraysInstanced(ffi::TRIANGLE_STRIP, 0, 4, len);
++        } else {
++            gl.DrawArrays(ffi::TRIANGLES, 0, len);
++        }
++        gl.DisableVertexAttribArray(shaders::RECT);
++    }
++
+     /// Compile a custom pixel shader for rendering with [`GlesFrame::render_pixel_shader_to`].
+     ///
+     /// Pixel shaders can be used for completely shader-driven drawing into a given region.
+@@ -1870,8 +1908,6 @@ impl GlesRenderer {
+         let debug_shader = format!("#version 100\n#define {}\n{}", shaders::DEBUG_FLAGS, src.as_ref());
+         let debug_program = unsafe { link_program(&self.gl, shaders::VERTEX_SHADER, &debug_shader)? };
+ 
+-        let vert = c"vert";
+-        let vert_position = c"vert_position";
+         let matrix = c"matrix";
+         let tex_matrix = c"tex_matrix";
+         let size = c"size";
+@@ -1894,12 +1930,6 @@ impl GlesRenderer {
+                     uniform_size: self
+                         .gl
+                         .GetUniformLocation(program, size.as_ptr() as *const ffi::types::GLchar),
+-                    attrib_vert: self
+-                        .gl
+-                        .GetAttribLocation(program, vert.as_ptr() as *const ffi::types::GLchar),
+-                    attrib_position: self
+-                        .gl
+-                        .GetAttribLocation(program, vert_position.as_ptr() as *const ffi::types::GLchar),
+                     additional_uniforms: additional_uniforms
+                         .iter()
+                         .map(|uniform| {
+@@ -1931,13 +1961,6 @@ impl GlesRenderer {
+                     uniform_size: self
+                         .gl
+                         .GetUniformLocation(debug_program, size.as_ptr() as *const ffi::types::GLchar),
+-                    attrib_vert: self
+-                        .gl
+-                        .GetAttribLocation(debug_program, vert.as_ptr() as *const ffi::types::GLchar),
+-                    attrib_position: self.gl.GetAttribLocation(
+-                        debug_program,
+-                        vert_position.as_ptr() as *const ffi::types::GLchar,
+-                    ),
+                     additional_uniforms: additional_uniforms
+                         .iter()
+                         .map(|uniform| {
+@@ -2454,43 +2477,7 @@ impl GlesFrame<'_, '_> {
+                 mat.as_ptr(),
+             );
+ 
+-            gl.EnableVertexAttribArray(self.renderer.solid_program.attrib_vert as u32);
+-            gl.BindBuffer(ffi::ARRAY_BUFFER, self.renderer.vbos[0]);
+-            gl.VertexAttribPointer(
+-                self.renderer.solid_program.attrib_vert as u32,
+-                2,
+-                ffi::FLOAT,
+-                ffi::FALSE,
+-                0,
+-                std::ptr::null(),
+-            );
+-
+-            gl.EnableVertexAttribArray(self.renderer.solid_program.attrib_position as u32);
+-            gl.BindBuffer(ffi::ARRAY_BUFFER, 0);
+-
+-            gl.VertexAttribPointer(
+-                self.renderer.solid_program.attrib_position as u32,
+-                4,
+-                ffi::FLOAT,
+-                ffi::FALSE,
+-                0,
+-                self.renderer.vertices.as_ptr() as *const _,
+-            );
+-
+-            let damage_len = damage.len() as i32;
+-            if self.renderer.capabilities.contains(&Capability::Instancing) {
+-                gl.VertexAttribDivisor(self.renderer.solid_program.attrib_vert as u32, 0);
+-
+-                gl.VertexAttribDivisor(self.renderer.solid_program.attrib_position as u32, 1);
+-
+-                gl.DrawArraysInstanced(ffi::TRIANGLE_STRIP, 0, 4, damage_len);
+-            } else {
+-                let count = damage_len * 6;
+-                gl.DrawArrays(ffi::TRIANGLES, 0, count);
+-            }
+-
+-            gl.DisableVertexAttribArray(self.renderer.solid_program.attrib_vert as u32);
+-            gl.DisableVertexAttribArray(self.renderer.solid_program.attrib_position as u32);
++            self.renderer.draw_rects();
+         }
+ 
+         Ok(())
+@@ -2656,15 +2643,12 @@ impl GlesFrame<'_, '_> {
+     ) -> Result<(), GlesError> {
+         // prepare the vertices
+         self.renderer.vertices.clear();
+-        let damage_len = if let Some(instances) = instances {
++        if let Some(instances) = instances {
+             if self.renderer.capabilities.contains(&Capability::Instancing) {
+                 self.renderer.vertices.extend(instances);
+-                self.renderer.vertices.len() / 4
+             } else {
+-                let mut damage = 0;
+                 let mut instances = instances.into_iter();
+                 while let Some(first) = instances.next() {
+-                    damage += 1;
+                     let vertices = [
+                         first,
+                         instances.next().unwrap(),
+@@ -2676,18 +2660,15 @@ impl GlesFrame<'_, '_> {
+                         self.renderer.vertices.extend_from_slice(&vertices);
+                     }
+                 }
+-                damage
+             }
+         } else if self.renderer.capabilities.contains(&Capability::Instancing) {
+             self.renderer.vertices.extend_from_slice(&[0.0, 0.0, 1.0, 1.0]);
+-            1
+         } else {
+             // Add the 4 f32s per damage rectangle for each of the 6 vertices.
+             for _ in 0..6 {
+                 self.renderer.vertices.extend_from_slice(&[0.0, 0.0, 1.0, 1.0]);
+             }
+-            1
+-        };
++        }
+ 
+         if self.renderer.vertices.is_empty() {
+             return Ok(());
+@@ -2749,43 +2730,9 @@ impl GlesFrame<'_, '_> {
+                 uniform.value.set(gl, desc)?;
+             }
+ 
+-            gl.EnableVertexAttribArray(program.attrib_vert as u32);
+-            gl.BindBuffer(ffi::ARRAY_BUFFER, self.renderer.vbos[0]);
+-            gl.VertexAttribPointer(
+-                program.attrib_vert as u32,
+-                2,
+-                ffi::FLOAT,
+-                ffi::FALSE,
+-                0,
+-                std::ptr::null(),
+-            );
+-
+-            // vert_position
+-            gl.EnableVertexAttribArray(program.attrib_vert_position as u32);
+-            gl.BindBuffer(ffi::ARRAY_BUFFER, 0);
+-
+-            gl.VertexAttribPointer(
+-                program.attrib_vert_position as u32,
+-                4,
+-                ffi::FLOAT,
+-                ffi::FALSE,
+-                0,
+-                self.renderer.vertices.as_ptr() as *const _,
+-            );
+-
+-            if self.renderer.capabilities.contains(&Capability::Instancing) {
+-                gl.VertexAttribDivisor(program.attrib_vert as u32, 0);
+-                gl.VertexAttribDivisor(program.attrib_vert_position as u32, 1);
+-
+-                gl.DrawArraysInstanced(ffi::TRIANGLE_STRIP, 0, 4, damage_len as i32);
+-            } else {
+-                let count = damage_len * 6;
+-                gl.DrawArrays(ffi::TRIANGLES, 0, count as i32);
+-            }
++            self.renderer.draw_rects();
+ 
+             gl.BindTexture(target, 0);
+-            gl.DisableVertexAttribArray(program.attrib_vert as u32);
+-            gl.DisableVertexAttribArray(program.attrib_vert_position as u32);
+ 
+             if self.renderer.capabilities.contains(&Capability::Fencing) {
+                 sync_lock.update_read(gl);
+@@ -2900,43 +2847,7 @@ impl GlesFrame<'_, '_> {
+                 uniform.value.set(gl, desc)?;
+             }
+ 
+-            gl.EnableVertexAttribArray(program.attrib_vert as u32);
+-            gl.BindBuffer(ffi::ARRAY_BUFFER, self.renderer.vbos[0]);
+-            gl.VertexAttribPointer(
+-                program.attrib_vert as u32,
+-                2,
+-                ffi::FLOAT,
+-                ffi::FALSE,
+-                0,
+-                std::ptr::null(),
+-            );
+-
+-            // vert_position
+-            gl.EnableVertexAttribArray(program.attrib_position as u32);
+-            gl.BindBuffer(ffi::ARRAY_BUFFER, 0);
+-
+-            gl.VertexAttribPointer(
+-                program.attrib_position as u32,
+-                4,
+-                ffi::FLOAT,
+-                ffi::FALSE,
+-                0,
+-                self.renderer.vertices.as_ptr() as *const _,
+-            );
+-
+-            let damage_len = damage.len() as i32;
+-            if self.renderer.capabilities.contains(&Capability::Instancing) {
+-                gl.VertexAttribDivisor(program.attrib_vert as u32, 0);
+-                gl.VertexAttribDivisor(program.attrib_position as u32, 1);
+-
+-                gl.DrawArraysInstanced(ffi::TRIANGLE_STRIP, 0, 4, damage_len);
+-            } else {
+-                let count = damage_len * 6;
+-                gl.DrawArrays(ffi::TRIANGLES, 0, count);
+-            }
+-
+-            gl.DisableVertexAttribArray(program.attrib_vert as u32);
+-            gl.DisableVertexAttribArray(program.attrib_position as u32);
++            self.renderer.draw_rects();
+         }
+ 
+         Ok(())
+--- a/src/backend/renderer/gles/shaders/implicit/mod.rs
++++ b/src/backend/renderer/gles/shaders/implicit/mod.rs
+@@ -14,8 +14,6 @@ pub(in super::super) struct GlesTexProgramInternal {
+     pub(in super::super) uniform_tex_matrix: ffi::types::GLint,
+     pub(in super::super) uniform_matrix: ffi::types::GLint,
+     pub(in super::super) uniform_alpha: ffi::types::GLint,
+-    pub(in super::super) attrib_vert: ffi::types::GLint,
+-    pub(in super::super) attrib_vert_position: ffi::types::GLint,
+     pub(in super::super) additional_uniforms: HashMap<String, UniformDesc>,
+ }
+ 
+@@ -73,8 +71,6 @@ pub(in super::super) struct GlesSolidProgram {
+     pub(in super::super) program: ffi::types::GLuint,
+     pub(in super::super) uniform_matrix: ffi::types::GLint,
+     pub(in super::super) uniform_color: ffi::types::GLint,
+-    pub(in super::super) attrib_vert: ffi::types::GLint,
+-    pub(in super::super) attrib_position: ffi::types::GLint,
+ }
+ 
+ /// Gles pixel shader
+@@ -101,8 +97,6 @@ pub(in super::super) struct GlesPixelProgramInternal {
+     pub(in super::super) uniform_tex_matrix: ffi::types::GLint,
+     pub(in super::super) uniform_size: ffi::types::GLint,
+     pub(in super::super) uniform_alpha: ffi::types::GLint,
+-    pub(in super::super) attrib_vert: ffi::types::GLint,
+-    pub(in super::super) attrib_position: ffi::types::GLint,
+     pub(in super::super) additional_uniforms: HashMap<String, UniformDesc>,
+ }
+ 
+--- a/src/backend/renderer/gles/shaders/mod.rs
++++ b/src/backend/renderer/gles/shaders/mod.rs
+@@ -65,6 +65,12 @@ pub unsafe fn compile_shader(
+     Ok(shader)
+ }
+ 
++/// Where every program has the corner of the quad, `vert`.
++pub(super) const VERT: u32 = 0;
++/// Where every program has the rectangle to draw, `vert_position` or
++/// `position`.
++pub(super) const RECT: u32 = 1;
++
+ /// Compiles and links a shader program.
+ ///
+ /// # Safety
+@@ -80,6 +86,10 @@ pub unsafe fn link_program(
+     let program = gl.CreateProgram();
+     gl.AttachShader(program, vert);
+     gl.AttachShader(program, frag);
++    gl.BindAttribLocation(program, VERT, c"vert".as_ptr() as *const ffi::types::GLchar);
++    for rect in [c"vert_position", c"position"] {
++        gl.BindAttribLocation(program, RECT, rect.as_ptr() as *const ffi::types::GLchar);
++    }
+     gl.LinkProgram(program);
+     gl.DetachShader(program, vert);
+     gl.DetachShader(program, frag);
+@@ -130,8 +140,6 @@ pub(super) unsafe fn texture_program(
+         );
+         let program = unsafe { link_program(gl, shaders::VERTEX_SHADER, &shader)? };
+ 
+-        let vert = c"vert";
+-        let vert_position = c"vert_position";
+         let tex = c"tex";
+         let matrix = c"matrix";
+         let tex_matrix = c"tex_matrix";
+@@ -145,9 +153,6 @@ pub(super) unsafe fn texture_program(
+                 uniform_tex_matrix: gl
+                     .GetUniformLocation(program, tex_matrix.as_ptr() as *const ffi::types::GLchar),
+                 uniform_alpha: gl.GetUniformLocation(program, alpha.as_ptr() as *const ffi::types::GLchar),
+-                attrib_vert: gl.GetAttribLocation(program, vert.as_ptr() as *const ffi::types::GLchar),
+-                attrib_vert_position: gl
+-                    .GetAttribLocation(program, vert_position.as_ptr() as *const ffi::types::GLchar),
+                 additional_uniforms: additional_uniforms
+                     .iter()
+                     .map(|uniform| {
+@@ -182,14 +187,10 @@ pub(super) unsafe fn solid_program(gl: &ffi::Gles2) -> Result<GlesSolidProgram,
+ 
+     let matrix = c"matrix";
+     let color = c"color";
+-    let vert = c"vert";
+-    let position = c"position";
+ 
+     Ok(GlesSolidProgram {
+         program,
+         uniform_matrix: gl.GetUniformLocation(program, matrix.as_ptr() as *const ffi::types::GLchar),
+         uniform_color: gl.GetUniformLocation(program, color.as_ptr() as *const ffi::types::GLchar),
+-        attrib_vert: gl.GetAttribLocation(program, vert.as_ptr() as *const ffi::types::GLchar),
+-        attrib_position: gl.GetAttribLocation(program, position.as_ptr() as *const ffi::types::GLchar),
+     })
+ }

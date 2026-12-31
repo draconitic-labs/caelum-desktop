@@ -1,0 +1,429 @@
+Q	date	1797127782896	America/Detroit
+org.kde.datetime	50	1	1	org.kde.datetime_Saturday, December 12, 2026	view-calendar-day	Today's date is Saturday, December 12, 2026	
+Q	time	1797127782911	America/Detroit
+org.kde.datetime	50	1	1	org.kde.datetime_9:09:42 PM Eastern Standard Time	clock	Current time is 9:09:42 PM Eastern Standard Time	
+Q	DATE	1797127782914	America/Detroit
+org.kde.datetime	50	1	1	org.kde.datetime_Saturday, December 12, 2026	view-calendar-day	Today's date is Saturday, December 12, 2026	
+Q	Time	1797127782914	America/Detroit
+org.kde.datetime	50	1	1	org.kde.datetime_9:09:42 PM Eastern Standard Time	clock	Current time is 9:09:42 PM Eastern Standard Time	
+Q	date tokyo	1797127782914	America/Detroit
+org.kde.datetime	50	1.2	1	org.kde.datetime_Sunday, December 13, 2026	view-calendar-day	Tokyo: Sunday, December 13, 2026 (1 day later)	
+Q	date in tokyo	1797127782928	America/Detroit
+org.kde.datetime	50	1.2	1	org.kde.datetime_Sunday, December 13, 2026	view-calendar-day	Tokyo: Sunday, December 13, 2026 (1 day later)	
+Q	Date Tokyo	1797127782932	America/Detroit
+org.kde.datetime	50	1	1	org.kde.datetime_Sunday, December 13, 2026	view-calendar-day	Tokyo: Sunday, December 13, 2026 (1 day later)	
+Q	date samoa	1797127782936	America/Detroit
+org.kde.datetime	50	1.2	1	org.kde.datetime_Saturday, December 12, 2026	view-calendar-day	Samoa: Saturday, December 12, 2026 (no date difference)	
+org.kde.datetime	50	0.21428571428571427	1	org.kde.datetime_Saturday, December 12, 2026	view-calendar-day	American Samoa Standard Time: Saturday, December 12, 2026 (no date difference)	
+org.kde.datetime	50	0.42857142857142855	1	org.kde.datetime_Saturday, December 12, 2026	view-calendar-day	American Samoa: Saturday, December 12, 2026 (no date difference)	
+Q	date kiritimati	1797127782940	America/Detroit
+org.kde.datetime	50	1.1000000000000001	1	org.kde.datetime_Sunday, December 13, 2026	view-calendar-day	Kiritimati: Sunday, December 13, 2026 (1 day later)	
+Q	date pago	1797127782944	America/Detroit
+org.kde.datetime	50	0	1	org.kde.datetime_Saturday, December 12, 2026	view-calendar-day	Galapagos: Saturday, December 12, 2026 (no date difference)	
+org.kde.datetime	50	1	1	org.kde.datetime_Saturday, December 12, 2026	view-calendar-day	Pago Pago: Saturday, December 12, 2026 (no date difference)	
+Q	time harare	1797127782948	America/Detroit
+org.kde.datetime	50	1.1666666666666667	1	org.kde.datetime_4:09 AM	clock	Harare: 4:09 AM + 1 day (7 hours later)	
+Q	time Harare	1797127782952	America/Detroit
+org.kde.datetime	50	1	1	org.kde.datetime_4:09 AM	clock	Harare: 4:09 AM + 1 day (7 hours later)	
+Q	time in harare	1797127782956	America/Detroit
+org.kde.datetime	50	1.1666666666666667	1	org.kde.datetime_4:09 AM	clock	Harare: 4:09 AM + 1 day (7 hours later)	
+Q	time in Harare	1797127782960	America/Detroit
+org.kde.datetime	50	1	1	org.kde.datetime_4:09 AM	clock	Harare: 4:09 AM + 1 day (7 hours later)	
+Q	time gmt-2	1797127782964	America/Detroit
+org.kde.datetime	50	1.2	1	org.kde.datetime_4:09 AM	clock	GMT-2: 4:09 AM + 1 day (7 hours later)	
+Q	time GMT-2	1797127782968	America/Detroit
+org.kde.datetime	50	1	1	org.kde.datetime_4:09 AM	clock	GMT-2: 4:09 AM + 1 day (7 hours later)	
+Q	time GMT+2	1797127782972	America/Detroit
+org.kde.datetime	50	1	1	org.kde.datetime_12:09 AM	clock	GMT+2: 12:09 AM + 1 day (3 hours later)	
+Q	time pst	1797127782976	America/Detroit
+org.kde.datetime	50	0.14814814814814814	1	org.kde.datetime_6:09 PM	clock	Pacific Standard Time (PST): 6:09 PM (3 hours earlier)	
+org.kde.datetime	50	0.5714285714285714	1	org.kde.datetime_6:09 PM	clock	PST8PDT: 6:09 PM (3 hours earlier)	
+org.kde.datetime	50	0.13333333333333333	1	org.kde.datetime_10:09 AM	clock	Philippine Standard Time (PST): 10:09 AM + 1 day (13 hours later)	
+Q	time PST	1797127782981	America/Detroit
+org.kde.datetime	50	0	1	org.kde.datetime_6:09 PM	clock	Pacific Standard Time (PST): 6:09 PM (3 hours earlier)	
+org.kde.datetime	50	0.42857142857142855	1	org.kde.datetime_6:09 PM	clock	PST8PDT: 6:09 PM (3 hours earlier)	
+org.kde.datetime	50	0	1	org.kde.datetime_10:09 AM	clock	Philippine Standard Time (PST): 10:09 AM + 1 day (13 hours later)	
+Q	time brazil	1797127782985	America/Detroit
+org.kde.datetime	50	0.3888888888888889	1	org.kde.datetime_11:09 PM	clock	Brazil - Tocantins: 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.34999999999999998	1	org.kde.datetime_10:09 PM	clock	Brazil - Mato Grosso: 10:09 PM (1 hour later)	
+org.kde.datetime	50	0.28000000000000003	1	org.kde.datetime_12:09 AM	clock	Brazil - Atlantic islands: 12:09 AM + 1 day (3 hours later)	
+org.kde.datetime	50	0.4375	1	org.kde.datetime_10:09 PM	clock	Brazil - Roraima: 10:09 PM (1 hour later)	
+org.kde.datetime	50	0.36842105263157893	1	org.kde.datetime_11:09 PM	clock	Brazil - Pernambuco: 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.53846153846153844	1	org.kde.datetime_9:09 PM	clock	Brazil - Acre: 9:09 PM (no time difference)	
+org.kde.datetime	50	0.5	1	org.kde.datetime_11:09 PM	clock	Brazil - Bahia: 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.25925925925925924	1	org.kde.datetime_11:09 PM	clock	Brazil - Para (east), Amapa: 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.41176470588235292	1	org.kde.datetime_10:09 PM	clock	Brazil - Rondonia: 10:09 PM (1 hour later)	
+org.kde.datetime	50	0.20634920634920634	1	org.kde.datetime_11:09 PM	clock	Brazil - Brazil (southeast: GO, DF, MG, ES, RJ, SP, PR, SC, RS): 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.25925925925925924	1	org.kde.datetime_10:09 PM	clock	Brazil - Mato Grosso do Sul: 10:09 PM (1 hour later)	
+org.kde.datetime	50	0.27659574468085107	1	org.kde.datetime_11:09 PM	clock	Brazil - Brazil (northeast: MA, PI, CE, RN, PB): 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.28000000000000003	1	org.kde.datetime_11:09 PM	clock	Brazil - Alagoas, Sergipe: 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.29166666666666669	1	org.kde.datetime_10:09 PM	clock	Brazil - Amazonas (east): 10:09 PM (1 hour later)	
+org.kde.datetime	50	0.34999999999999998	1	org.kde.datetime_11:09 PM	clock	Brazil - Para (west): 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.29166666666666669	1	org.kde.datetime_9:09 PM	clock	Brazil - Amazonas (west): 9:09 PM (no time difference)	
+Q	time Brazil	1797127782990	America/Detroit
+org.kde.datetime	50	0.33333333333333331	1	org.kde.datetime_11:09 PM	clock	Brazil - Tocantins: 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.29999999999999999	1	org.kde.datetime_10:09 PM	clock	Brazil - Mato Grosso: 10:09 PM (1 hour later)	
+org.kde.datetime	50	0.23999999999999999	1	org.kde.datetime_12:09 AM	clock	Brazil - Atlantic islands: 12:09 AM + 1 day (3 hours later)	
+org.kde.datetime	50	0.375	1	org.kde.datetime_10:09 PM	clock	Brazil - Roraima: 10:09 PM (1 hour later)	
+org.kde.datetime	50	0.31578947368421051	1	org.kde.datetime_11:09 PM	clock	Brazil - Pernambuco: 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.46153846153846156	1	org.kde.datetime_9:09 PM	clock	Brazil - Acre: 9:09 PM (no time difference)	
+org.kde.datetime	50	0.42857142857142855	1	org.kde.datetime_11:09 PM	clock	Brazil - Bahia: 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.22222222222222221	1	org.kde.datetime_11:09 PM	clock	Brazil - Para (east), Amapa: 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.35294117647058826	1	org.kde.datetime_10:09 PM	clock	Brazil - Rondonia: 10:09 PM (1 hour later)	
+org.kde.datetime	50	0.19047619047619047	1	org.kde.datetime_11:09 PM	clock	Brazil - Brazil (southeast: GO, DF, MG, ES, RJ, SP, PR, SC, RS): 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.22222222222222221	1	org.kde.datetime_10:09 PM	clock	Brazil - Mato Grosso do Sul: 10:09 PM (1 hour later)	
+org.kde.datetime	50	0.25531914893617019	1	org.kde.datetime_11:09 PM	clock	Brazil - Brazil (northeast: MA, PI, CE, RN, PB): 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.23999999999999999	1	org.kde.datetime_11:09 PM	clock	Brazil - Alagoas, Sergipe: 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.25	1	org.kde.datetime_10:09 PM	clock	Brazil - Amazonas (east): 10:09 PM (1 hour later)	
+org.kde.datetime	50	0.29999999999999999	1	org.kde.datetime_11:09 PM	clock	Brazil - Para (west): 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.25	1	org.kde.datetime_9:09 PM	clock	Brazil - Amazonas (west): 9:09 PM (no time difference)	
+Q	time utc+02:00	1797127782995	America/Detroit
+org.kde.datetime	50	1.1111111111111112	1	org.kde.datetime_4:09 AM	clock	UTC+02:00: 4:09 AM + 1 day (7 hours later)	
+Q	time UTC+02:00	1797127782998	America/Detroit
+org.kde.datetime	50	1	1	org.kde.datetime_4:09 AM	clock	UTC+02:00: 4:09 AM + 1 day (7 hours later)	
+Q	time utc-05:00	1797127783002	America/Detroit
+org.kde.datetime	50	1.1111111111111112	1	org.kde.datetime_9:09 PM	clock	UTC-05:00: 9:09 PM (no time difference)	
+Q	time central africa	1797127783006	America/Detroit
+org.kde.datetime	50	0.625	1	org.kde.datetime_3:09 AM	clock	Central African Republic: 3:09 AM + 1 day (6 hours later)	
+org.kde.datetime	50	0.78947368421052633	1	org.kde.datetime_4:09 AM	clock	Central Africa Time: 4:09 AM + 1 day (7 hours later)	
+Q	time Central Africa Time	1797127783010	America/Detroit
+org.kde.datetime	50	1	1	org.kde.datetime_4:09 AM	clock	Central Africa Time: 4:09 AM + 1 day (7 hours later)	
+Q	time kolkata	1797127783013	America/Detroit
+org.kde.datetime	50	1.1428571428571428	1	org.kde.datetime_7:39 AM	clock	Kolkata: 7:39 AM + 1 day (10 hours and 30 minutes later)	
+Q	time india	1797127783017	America/Detroit
+org.kde.datetime	50	0.20000000000000001	1	org.kde.datetime_8:09 AM	clock	British Indian Ocean Territory: 8:09 AM + 1 day (11 hours later)	
+org.kde.datetime	50	0.35294117647058826	1	org.kde.datetime_8:09 PM	clock	Indiana/Tell City: 8:09 PM (1 hour earlier)	
+org.kde.datetime	50	0.40000000000000002	1	org.kde.datetime_9:09 PM	clock	Indiana/Marengo: 9:09 PM (no time difference)	
+org.kde.datetime	50	0.5	1	org.kde.datetime_9:09 PM	clock	Indianapolis: 9:09 PM (no time difference)	
+org.kde.datetime	50	0.42857142857142855	1	org.kde.datetime_8:09 PM	clock	Indiana-Starke: 8:09 PM (1 hour earlier)	
+org.kde.datetime	50	0.33333333333333331	1	org.kde.datetime_9:09 PM	clock	Indiana/Petersburg: 9:09 PM (no time difference)	
+org.kde.datetime	50	0.31578947368421051	1	org.kde.datetime_7:39 AM	clock	India Standard Time: 7:39 AM + 1 day (10 hours and 30 minutes later)	
+org.kde.datetime	50	0.40000000000000002	1	org.kde.datetime_9:09 PM	clock	Indiana/Winamac: 9:09 PM (no time difference)	
+org.kde.datetime	50	0.35294117647058826	1	org.kde.datetime_9:09 PM	clock	Indiana/Vincennes: 9:09 PM (no time difference)	
+org.kde.datetime	50	0.5	1	org.kde.datetime_9:09 PM	clock	East-Indiana: 9:09 PM (no time difference)	
+org.kde.datetime	50	1.2	1	org.kde.datetime_7:39 AM	clock	India: 7:39 AM + 1 day (10 hours and 30 minutes later)	
+org.kde.datetime	50	0.5	1	org.kde.datetime_8:09 PM	clock	Indiana/Knox: 8:09 PM (1 hour earlier)	
+org.kde.datetime	50	0.55000000000000004	1	org.kde.datetime_9:09 PM	clock	Indiana/Indianapolis: 9:09 PM (no time difference)	
+org.kde.datetime	50	0.46153846153846156	1	org.kde.datetime_9:09 PM	clock	Indiana/Vevay: 9:09 PM (no time difference)	
+Q	time ist	1797127783021	America/Detroit
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Tajikistan: 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0.033333333333333333	1	org.kde.datetime_7:09 AM	clock	Uzbekistan - Uzbekistan (west): 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0.15384615384615385	1	org.kde.datetime_4:09 AM	clock	Israel Standard Time (IST): 4:09 AM + 1 day (7 hours later)	
+org.kde.datetime	50	0.033333333333333333	1	org.kde.datetime_7:09 AM	clock	Uzbekistan - Uzbekistan (east): 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Turkmenistan: 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0.5	1	org.kde.datetime_5:09 AM	clock	Istanbul: 5:09 AM + 1 day (8 hours later)	
+org.kde.datetime	50	0.16	1	org.kde.datetime_7:39 AM	clock	India Standard Time (IST): 7:39 AM + 1 day (10 hours and 30 minutes later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Pakistan: 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_6:39 AM	clock	Afghanistan: 6:39 AM + 1 day (9 hours and 30 minutes later)	
+org.kde.datetime	50	0	1	org.kde.datetime_9:09 AM	clock	Christmas: 9:09 AM + 1 day (12 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Kazakhstan - Mangghystau/Mankistau: 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_10:09 PM	clock	Boa Vista: 10:09 PM (1 hour later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Turkmenistan Standard Time: 7:09 AM + 1 day (10 hours later)	
+Q	time cet	1797127783025	America/Detroit
+org.kde.datetime	50	0.1111111111111111	1	org.kde.datetime_3:09 AM	clock	Central European Standard Time (CET): 3:09 AM + 1 day (6 hours later)	
+org.kde.datetime	50	1.3333333333333333	1	org.kde.datetime_3:09 AM	clock	CET: 3:09 AM + 1 day (6 hours later)	
+Q	time sydney	1797127783029	America/Detroit
+org.kde.datetime	50	1.1666666666666667	1	org.kde.datetime_1:09 PM	clock	Sydney: 1:09 PM + 1 day (16 hours later)	
+Q	time australia	1797127783032	America/Detroit
+org.kde.datetime	50	0.2857142857142857	1	org.kde.datetime_12:09 PM	clock	Australia - Queensland (most areas): 12:09 PM + 1 day (15 hours later)	
+org.kde.datetime	50	0.70370370370370372	1	org.kde.datetime_12:39 PM	clock	Australia - South Australia: 12:39 PM + 1 day (15 hours and 30 minutes later)	
+org.kde.datetime	50	0.5	1	org.kde.datetime_1:09 PM	clock	Australia - Tasmania: 1:09 PM + 1 day (16 hours later)	
+org.kde.datetime	50	0.3125	1	org.kde.datetime_1:09 PM	clock	Australian Eastern Daylight Time: 1:09 PM + 1 day (16 hours later)	
+org.kde.datetime	50	0.35714285714285715	1	org.kde.datetime_1:09 PM	clock	Australia - Macquarie Island: 1:09 PM + 1 day (16 hours later)	
+org.kde.datetime	50	0.3125	1	org.kde.datetime_12:09 PM	clock	Australian Eastern Standard Time: 12:09 PM + 1 day (15 hours later)	
+org.kde.datetime	50	0.25	1	org.kde.datetime_1:09 PM	clock	Australia - New South Wales (most areas): 1:09 PM + 1 day (16 hours later)	
+org.kde.datetime	50	0.3125	1	org.kde.datetime_10:09 AM	clock	Australian Western Standard Time: 10:09 AM + 1 day (13 hours later)	
+org.kde.datetime	50	0.5	1	org.kde.datetime_1:09 PM	clock	Australia - Victoria: 1:09 PM + 1 day (16 hours later)	
+org.kde.datetime	50	0.45238095238095238	1	org.kde.datetime_10:09 AM	clock	Australia - Western Australia (most areas): 10:09 AM + 1 day (13 hours later)	
+org.kde.datetime	50	0.3125	1	org.kde.datetime_11:39 AM	clock	Australian Central Standard Time: 11:39 AM + 1 day (14 hours and 30 minutes later)	
+org.kde.datetime	50	0.35714285714285715	1	org.kde.datetime_1:09 PM	clock	Australia - Lord Howe Island: 1:09 PM + 1 day (16 hours later)	
+org.kde.datetime	50	0.33333333333333331	1	org.kde.datetime_11:39 AM	clock	Australia - Northern Territory: 11:39 AM + 1 day (14 hours and 30 minutes later)	
+org.kde.datetime	50	0.3125	1	org.kde.datetime_12:39 PM	clock	Australian Central Daylight Time: 12:39 PM + 1 day (15 hours and 30 minutes later)	
+org.kde.datetime	50	0.25	1	org.kde.datetime_12:39 PM	clock	Australia - New South Wales (Yancowinna): 12:39 PM + 1 day (15 hours and 30 minutes later)	
+org.kde.datetime	50	0.23255813953488372	1	org.kde.datetime_12:09 PM	clock	Australia - Queensland (Whitsunday Islands): 12:09 PM + 1 day (15 hours later)	
+org.kde.datetime	50	0.51351351351351349	1	org.kde.datetime_10:54 AM	clock	Australia - Western Australia (Eucla): 10:54 AM + 1 day (13 hours and 45 minutes later)	
+Q	time new york	1797127783036	America/Detroit
+org.kde.datetime	50	1.125	1	org.kde.datetime_9:09 PM	clock	New York: 9:09 PM (no time difference)	
+Q	time eastern	1797127783042	America/Detroit
+org.kde.datetime	50	0.17391304347826086	1	org.kde.datetime_9:09 PM	clock	United States - Eastern - KY (Louisville area): 9:09 PM (no time difference)	
+org.kde.datetime	50	0.38095238095238093	1	org.kde.datetime_9:09 PM	clock	Eastern Standard Time: 9:09 PM (no time difference)	
+org.kde.datetime	50	0.21052631578947367	1	org.kde.datetime_9:09 PM	clock	United States - Eastern - IN (Pulaski): 9:09 PM (no time difference)	
+org.kde.datetime	50	0.1951219512195122	1	org.kde.datetime_9:09 PM	clock	United States - Eastern - MI (most areas): 9:09 PM (no time difference)	
+org.kde.datetime	50	0.22222222222222221	1	org.kde.datetime_9:09 PM	clock	United States - Eastern - KY (Wayne): 9:09 PM (no time difference)	
+org.kde.datetime	50	0.22222222222222221	1	org.kde.datetime_9:09 PM	clock	United States - Eastern (most areas): 9:09 PM (no time difference)	
+org.kde.datetime	50	0.22857142857142856	1	org.kde.datetime_9:09 PM	clock	United States - Eastern - IN (Pike): 9:09 PM (no time difference)	
+org.kde.datetime	50	0.25	1	org.kde.datetime_1:09 PM	clock	Australian Eastern Daylight Time: 1:09 PM + 1 day (16 hours later)	
+org.kde.datetime	50	0.25	1	org.kde.datetime_12:09 PM	clock	Australian Eastern Standard Time: 12:09 PM + 1 day (15 hours later)	
+org.kde.datetime	50	0.18181818181818182	1	org.kde.datetime_9:09 PM	clock	United States - Eastern - IN (Da, Du, K, Mn): 9:09 PM (no time difference)	
+org.kde.datetime	50	0.23529411764705882	1	org.kde.datetime_9:09 PM	clock	Canada - Eastern - NU (most areas): 9:09 PM (no time difference)	
+org.kde.datetime	50	0.20512820512820512	1	org.kde.datetime_9:09 PM	clock	United States - Eastern - IN (Crawford): 9:09 PM (no time difference)	
+org.kde.datetime	50	0.19047619047619047	1	org.kde.datetime_9:09 PM	clock	United States - Eastern - IN (Switzerland): 9:09 PM (no time difference)	
+org.kde.datetime	50	0.26666666666666666	1	org.kde.datetime_4:09 AM	clock	Eastern European Standard Time: 4:09 AM + 1 day (7 hours later)	
+org.kde.datetime	50	0.1951219512195122	1	org.kde.datetime_9:09 PM	clock	United States - Eastern - IN (most areas): 9:09 PM (no time difference)	
+org.kde.datetime	50	0.20512820512820512	1	org.kde.datetime_9:09 PM	clock	Canada - Eastern - ON & QC (most areas): 9:09 PM (no time difference)	
+org.kde.datetime	50	0.36363636363636365	1	org.kde.datetime_11:09 AM	clock	Eastern Indonesia Time: 11:09 AM + 1 day (14 hours later)	
+org.kde.datetime	50	1.1428571428571428	1	org.kde.datetime_9:09 PM	clock	Eastern: 9:09 PM (no time difference)	
+Q	time est	1797127783046	America/Detroit
+org.kde.datetime	50	0.10256410256410256	1	org.kde.datetime_12:09 PM	clock	Australian Eastern Standard Time (AEST): 12:09 PM + 1 day (15 hours later)	
+org.kde.datetime	50	0.66666666666666663	1	org.kde.datetime_9:09 PM	clock	 (EST): 9:09 PM (no time difference)	
+org.kde.datetime	50	0.085714285714285715	1	org.kde.datetime_4:09 AM	clock	Palestinian Territories - West Bank: 4:09 AM + 1 day (7 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_8:09 PM	clock	Canada - CST - SK (midwest): 8:09 PM (1 hour earlier)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Uzbekistan - Uzbekistan (west): 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0.066666666666666666	1	org.kde.datetime_2:09 AM	clock	Western European Standard Time: 2:09 AM + 1 day (5 hours later)	
+org.kde.datetime	50	0.5714285714285714	1	org.kde.datetime_4:09 AM	clock	Estonia: 4:09 AM + 1 day (7 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 PM	clock	Canada - MST - Yukon (west): 7:09 PM (2 hours earlier)	
+org.kde.datetime	50	0.5	1	org.kde.datetime_10:09 PM	clock	West: 10:09 PM (1 hour later)	
+org.kde.datetime	50	0	1	org.kde.datetime_4:09 AM	clock	Bucharest: 4:09 AM + 1 day (7 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Kazakhstan - West Kazakhstan: 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_3:09 AM	clock	Congo - Kinshasa - Dem. Rep. of Congo (west): 3:09 AM + 1 day (6 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_9:09 AM	clock	Indonesia - Borneo (west, central): 9:09 AM + 1 day (12 hours later)	
+org.kde.datetime	50	0.14814814814814814	1	org.kde.datetime_9:09 PM	clock	Central Standard Time (EST): 9:09 PM (no time difference)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 PM	clock	Mexico - Chihuahua (US border - west): 7:09 PM (2 hours earlier)	
+org.kde.datetime	50	0.095238095238095233	1	org.kde.datetime_9:09 PM	clock	Canada - EST - ON (Atikokan), NU (Coral H): 9:09 PM (no time difference)	
+org.kde.datetime	50	0	1	org.kde.datetime_10:09 AM	clock	Australian Western Standard Time: 10:09 AM + 1 day (13 hours later)	
+org.kde.datetime	50	0.080000000000000002	1	org.kde.datetime_3:09 AM	clock	West Africa Standard Time: 3:09 AM + 1 day (6 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 PM	clock	Canada - Mountain - NU (west): 7:09 PM (2 hours earlier)	
+org.kde.datetime	50	0.090909090909090912	1	org.kde.datetime_9:09 AM	clock	Western Indonesia Time: 9:09 AM + 1 day (12 hours later)	
+org.kde.datetime	50	1.3333333333333333	1	org.kde.datetime_9:09 PM	clock	EST: 9:09 PM (no time difference)	
+org.kde.datetime	50	0.14285714285714285	1	org.kde.datetime_2:09 AM	clock	Western Sahara: 2:09 AM + 1 day (5 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_10:09 AM	clock	Australia - Western Australia (most areas): 10:09 AM + 1 day (13 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_4:09 PM	clock	United States - Alaska - western Aleutians: 4:09 PM (5 hours earlier)	
+org.kde.datetime	50	0	1	org.kde.datetime_11:09 AM	clock	Indonesia - New Guinea (West Papua / Irian Jaya), Malukus/Moluccas: 11:09 AM + 1 day (14 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_11:09 AM	clock	Timor-Leste: 11:09 AM + 1 day (14 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_9:09 PM	clock	Canada - EST - Manitoba, ON (northwest): 9:09 PM (no time difference)	
+org.kde.datetime	50	0	1	org.kde.datetime_4:09 AM	clock	Palestinian Territories - Gaza Strip: 4:09 AM + 1 day (7 hours later)	
+org.kde.datetime	50	0.5714285714285714	1	org.kde.datetime_9:09 PM	clock	EST5EDT: 9:09 PM (no time difference)	
+org.kde.datetime	50	0	1	org.kde.datetime_10:09 AM	clock	Indonesia - Borneo (east, south), Sulawesi/Celebes, Bali, Nusa Tengarra, Timor (west): 10:09 AM + 1 day (13 hours later)	
+org.kde.datetime	50	0.14285714285714285	1	org.kde.datetime_7:09 PM	clock	Creston: 7:09 PM (2 hours earlier)	
+org.kde.datetime	50	0	1	org.kde.datetime_8:09 PM	clock	Canada - CST - NT (west): 8:09 PM (1 hour earlier)	
+org.kde.datetime	50	0	1	org.kde.datetime_5:09 PM	clock	United States - Alaska (west): 5:09 PM (4 hours earlier)	
+org.kde.datetime	50	0.14814814814814814	1	org.kde.datetime_9:09 PM	clock	Eastern Standard Time (EST): 9:09 PM (no time difference)	
+org.kde.datetime	50	0	1	org.kde.datetime_11:09 PM	clock	Brazil - Para (west): 11:09 PM (2 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_10:54 AM	clock	Australia - Western Australia (Eucla): 10:54 AM + 1 day (13 hours and 45 minutes later)	
+org.kde.datetime	50	0	1	org.kde.datetime_3:09 AM	clock	Budapest: 3:09 AM + 1 day (6 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_9:09 PM	clock	Brazil - Amazonas (west): 9:09 PM (no time difference)	
+Q	time utc	1797127783051	America/Detroit
+org.kde.datetime	50	1.3333333333333333	1	org.kde.datetime_2:09 AM	clock	UTC: 2:09 AM + 1 day (5 hours later)	
+org.kde.datetime	50	0.125	1	org.kde.datetime_2:09 AM	clock	Coordinated Universal Time (UTC): 2:09 AM + 1 day (5 hours later)	
+Q	time gmt	1797127783057	America/Detroit
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_12:09 AM	clock	GMT+2: 12:09 AM + 1 day (3 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_4:09 AM	clock	GMT-2: 4:09 AM + 1 day (7 hours later)	
+org.kde.datetime	50	0.66666666666666663	1	org.kde.datetime_12:09 PM	clock	GMT-10: 12:09 PM + 1 day (15 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_7:09 AM	clock	GMT-5: 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_3:09 AM	clock	GMT-1: 3:09 AM + 1 day (6 hours later)	
+org.kde.datetime	50	0.66666666666666663	1	org.kde.datetime_1:09 PM	clock	GMT-11: 1:09 PM + 1 day (16 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_9:09 AM	clock	GMT-7: 9:09 AM + 1 day (12 hours later)	
+org.kde.datetime	50	1	1	org.kde.datetime_2:09 AM	clock	GMT0: 2:09 AM + 1 day (5 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_10:09 PM	clock	GMT+4: 10:09 PM (1 hour later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_8:09 AM	clock	GMT-6: 8:09 AM + 1 day (11 hours later)	
+org.kde.datetime	50	0.66666666666666663	1	org.kde.datetime_2:09 PM	clock	GMT-12: 2:09 PM + 1 day (17 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_10:09 AM	clock	GMT-8: 10:09 AM + 1 day (13 hours later)	
+org.kde.datetime	50	0.66666666666666663	1	org.kde.datetime_3:09 PM	clock	GMT-13: 3:09 PM + 1 day (18 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_8:09 PM	clock	GMT+6: 8:09 PM (1 hour earlier)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_1:09 AM	clock	GMT+1: 1:09 AM + 1 day (4 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_5:09 PM	clock	GMT+9: 5:09 PM (4 hours earlier)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_7:09 PM	clock	GMT+7: 7:09 PM (2 hours earlier)	
+org.kde.datetime	50	0.44444444444444442	1	org.kde.datetime_4:09 PM	clock	GMT-10:00: 4:09 PM (5 hours earlier)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_9:09 PM	clock	GMT+5: 9:09 PM (no time difference)	
+org.kde.datetime	50	0.66666666666666663	1	org.kde.datetime_2:09 PM	clock	GMT+12: 2:09 PM (7 hours earlier)	
+org.kde.datetime	50	0.44444444444444442	1	org.kde.datetime_8:09 AM	clock	GMT+06:00: 8:09 AM + 1 day (11 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_11:09 AM	clock	GMT-9: 11:09 AM + 1 day (14 hours later)	
+org.kde.datetime	50	0.16	1	org.kde.datetime_2:09 AM	clock	Irish Standard Time (GMT): 2:09 AM + 1 day (5 hours later)	
+org.kde.datetime	50	0.66666666666666663	1	org.kde.datetime_4:09 PM	clock	GMT-14: 4:09 PM + 1 day (19 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_2:09 AM	clock	GMT-0: 2:09 AM + 1 day (5 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_6:09 AM	clock	GMT-4: 6:09 AM + 1 day (9 hours later)	
+org.kde.datetime	50	0.16	1	org.kde.datetime_2:09 AM	clock	Greenwich Mean Time (GMT): 2:09 AM + 1 day (5 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_6:09 PM	clock	GMT+8: 6:09 PM (3 hours earlier)	
+org.kde.datetime	50	0.66666666666666663	1	org.kde.datetime_4:09 PM	clock	GMT+10: 4:09 PM (5 hours earlier)	
+org.kde.datetime	50	0.44444444444444442	1	org.kde.datetime_5:09 AM	clock	GMT+03:00: 5:09 AM + 1 day (8 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_5:09 AM	clock	GMT-3: 5:09 AM + 1 day (8 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_11:09 PM	clock	GMT+3: 11:09 PM (2 hours later)	
+org.kde.datetime	50	0.44444444444444442	1	org.kde.datetime_1:09 PM	clock	GMT+11:00: 1:09 PM + 1 day (16 hours later)	
+org.kde.datetime	50	1.3333333333333333	1	org.kde.datetime_2:09 AM	clock	GMT: 2:09 AM + 1 day (5 hours later)	
+org.kde.datetime	50	0.80000000000000004	1	org.kde.datetime_2:09 AM	clock	GMT+0: 2:09 AM + 1 day (5 hours later)	
+org.kde.datetime	50	0.66666666666666663	1	org.kde.datetime_3:09 PM	clock	GMT+11: 3:09 PM (6 hours earlier)	
+org.kde.datetime	50	0.44444444444444442	1	org.kde.datetime_11:09 PM	clock	GMT-03:00: 11:09 PM (2 hours later)	
+Q	time zzz	1797127783062	America/Detroit
+Q	time to berlin	1797127783067	America/Detroit
+org.kde.datetime	50	1.1666666666666667	1	org.kde.datetime_3:09 AM	clock	Berlin: 3:09 AM + 1 day (6 hours later)	
+Q	time -> berlin	1797127783072	America/Detroit
+org.kde.datetime	50	1.1666666666666667	1	org.kde.datetime_3:09 AM	clock	Berlin: 3:09 AM + 1 day (6 hours later)	
+Q	date > berlin	1797127783078	America/Detroit
+org.kde.datetime	50	1.1666666666666667	1	org.kde.datetime_Sunday, December 13, 2026	view-calendar-day	Berlin: Sunday, December 13, 2026 (1 day later)	
+Q	time in to berlin	1797127783084	America/Detroit
+Q	time ivoire	1797127783089	America/Detroit
+org.kde.datetime	50	0.53846153846153844	1	org.kde.datetime_2:09 AM	clock	Côte d’Ivoire: 2:09 AM + 1 day (5 hours later)	
+Q	time côte	1797127783095	America/Detroit
+org.kde.datetime	50	0.38461538461538464	1	org.kde.datetime_2:09 AM	clock	Côte d’Ivoire: 2:09 AM + 1 day (5 hours later)	
+Q	time st. johns	1797127783101	America/Detroit
+Q	time chatham	1797127783106	America/Detroit
+org.kde.datetime	50	0.38095238095238093	1	org.kde.datetime_3:54 PM	clock	Chatham Daylight Time: 3:54 PM + 1 day (18 hours and 45 minutes later)	
+org.kde.datetime	50	1.1428571428571428	1	org.kde.datetime_3:54 PM	clock	Chatham: 3:54 PM + 1 day (18 hours and 45 minutes later)	
+Q	time nepal	1797127783112	America/Detroit
+org.kde.datetime	50	0.59999999999999998	1	org.kde.datetime_7:54 AM	clock	Nepal Time: 7:54 AM + 1 day (10 hours and 45 minutes later)	
+org.kde.datetime	50	1.2	1	org.kde.datetime_7:54 AM	clock	Nepal: 7:54 AM + 1 day (10 hours and 45 minutes later)	
+Q	time +0545	1797127783117	America/Detroit
+org.kde.datetime	50	0	1	org.kde.datetime_7:54 AM	clock	Nepal Time (+0545): 7:54 AM + 1 day (10 hours and 45 minutes later)	
+Q	time +05	1797127783122	America/Detroit
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	French Southern & Antarctic Time (+05): 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Vostok Time (+05): 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Uzbekistan Standard Time (+05): 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:54 AM	clock	Nepal Time (+0545): 7:54 AM + 1 day (10 hours and 45 minutes later)	
+org.kde.datetime	50	0	1	org.kde.datetime_10:09 AM	clock	Russia - MSK+05 - Irkutsk, Buryatia: 10:09 AM + 1 day (13 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Kazakhstan Time (+05): 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:39 AM	clock	India Standard Time (+0530): 7:39 AM + 1 day (10 hours and 30 minutes later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Tajikistan Time (+05): 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Mawson Time (+05): 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Turkmenistan Standard Time (+05): 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Maldives Time (+05): 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	Yekaterinburg Standard Time (+05): 7:09 AM + 1 day (10 hours later)	
+org.kde.datetime	50	0	1	org.kde.datetime_7:09 AM	clock	GMT+05:00: 7:09 AM + 1 day (10 hours later)	
+Q	12:00 PM gmt-2 in greenwich	1797127783126	America/Detroit
+org.kde.datetime	50	1.1555555555555554	1	org.kde.datetime_10:00 AM	clock	Greenwich: 10:00 AM (2 hours earlier)<br>GMT-2: 12:00 PM	
+org.kde.datetime	50	0.86315789473684212	1	org.kde.datetime_10:00 AM	clock	Greenwich Mean Time: 10:00 AM (2 hours earlier)<br>GMT-2: 12:00 PM	
+Q	1/5/23 12:00 PM gmt-2 in greenwich	1797127783138	America/Detroit
+org.kde.datetime	50	1.1555555555555554	1	org.kde.datetime_10:00 AM	clock	Greenwich: 10:00 AM (2 hours earlier)<br>GMT-2: 12:00 PM	
+org.kde.datetime	50	0.86315789473684212	1	org.kde.datetime_10:00 AM	clock	Greenwich Mean Time: 10:00 AM (2 hours earlier)<br>GMT-2: 12:00 PM	
+Q	12:00 PM in gmt-2	1797127783148	America/Detroit
+org.kde.datetime	50	0.59999999999999998	1	org.kde.datetime_7:00 PM	clock	GMT-2: 7:00 PM (7 hours later)<br>EST: 12:00 PM	
+Q	12:00 PM gmt-2	1797127783155	America/Detroit
+org.kde.datetime	50	0.59999999999999998	1	org.kde.datetime_5:00 AM	clock	EST: 5:00 AM (7 hours earlier)<br>GMT-2: 12:00 PM	
+Q	12:00 PM to tokyo	1797127783161	America/Detroit
+org.kde.datetime	50	0.59999999999999998	1	org.kde.datetime_2:00 AM	clock	Tokyo: 2:00 AM + 1 day (14 hours later)<br>EST: 12:00 PM	
+Q	9:30 AM berlin to tokyo	1797127783167	America/Detroit
+org.kde.datetime	50	1.1833333333333333	1	org.kde.datetime_5:30 PM	clock	Tokyo: 5:30 PM (8 hours later)<br>Berlin: 9:30 AM	
+Q	1/2/26 9:30 AM berlin to tokyo	1797127783183	America/Detroit
+org.kde.datetime	50	1.1833333333333333	1	org.kde.datetime_5:30 PM	clock	Tokyo: 5:30 PM (8 hours later)<br>Berlin: 9:30 AM	
+Q	3:45 PM pst	1797127783196	America/Detroit
+org.kde.datetime	50	0.07407407407407407	1	org.kde.datetime_6:45 PM	clock	EST: 6:45 PM (3 hours later)<br>Pacific Standard Time (PST): 3:45 PM	
+org.kde.datetime	50	0.2857142857142857	1	org.kde.datetime_6:45 PM	clock	EST: 6:45 PM (3 hours later)<br>PST8PDT: 3:45 PM	
+org.kde.datetime	50	0.066666666666666666	1	org.kde.datetime_2:45 AM	clock	EST: 2:45 AM (13 hours earlier)<br>Philippine Standard Time (PST): 3:45 PM	
+Q	10:15 AM in kolkata	1797127783205	America/Detroit
+org.kde.datetime	50	0.5714285714285714	1	org.kde.datetime_8:45 PM	clock	Kolkata: 8:45 PM (10 hours and 30 minutes later)<br>EST: 10:15 AM	
+Q	berlin in tokyo	1797127783212	America/Detroit
+org.kde.datetime	50	1.1833333333333333	1	org.kde.datetime_11:09 AM	clock	Tokyo: 11:09 AM (8 hours later)<br>Berlin: 3:09 AM	
+Q	berlin to sydney	1797127783234	America/Detroit
+org.kde.datetime	50	1.1666666666666667	1	org.kde.datetime_1:09 PM	clock	Sydney: 1:09 PM (10 hours later)<br>Berlin: 3:09 AM	
+Q	tokyo -> berlin	1797127783251	America/Detroit
+org.kde.datetime	50	1.1833333333333333	1	org.kde.datetime_3:09 AM	clock	Berlin: 3:09 AM (8 hours earlier)<br>Tokyo: 11:09 AM	
+Q	12:00 AM utc to est	1797127783273	America/Detroit
+org.kde.datetime	50	0.71794871794871795	1	org.kde.datetime_10:00 AM	clock	Australian Eastern Standard Time (AEST): 10:00 AM (10 hours later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	1	1	org.kde.datetime_7:00 PM	clock	 (EST): 7:00 PM - 1 day (5 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.70952380952380945	1	org.kde.datetime_2:00 AM	clock	Palestinian Territories - West Bank: 2:00 AM (2 hours later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.29629629629629628	1	org.kde.datetime_6:00 PM	clock	Canada - CST - SK (midwest): 6:00 PM - 1 day (6 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.28333333333333327	1	org.kde.datetime_5:00 AM	clock	Uzbekistan - Uzbekistan (west): 5:00 AM (5 hours later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.69999999999999996	1	org.kde.datetime_12:00 AM	clock	Western European Standard Time: 12:00 AM (no time difference)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.95238095238095233	1	org.kde.datetime_2:00 AM	clock	Estonia: 2:00 AM (2 hours later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.29629629629629628	1	org.kde.datetime_5:00 PM	clock	Canada - MST - Yukon (west): 5:00 PM - 1 day (7 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.91666666666666663	1	org.kde.datetime_8:00 PM	clock	West: 8:00 PM - 1 day (4 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.5	1	org.kde.datetime_2:00 AM	clock	Bucharest: 2:00 AM (2 hours later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.47023809523809523	1	org.kde.datetime_5:00 AM	clock	Kazakhstan - West Kazakhstan: 5:00 AM (5 hours later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.24621212121212116	1	org.kde.datetime_1:00 AM	clock	Congo - Kinshasa - Dem. Rep. of Congo (west): 1:00 AM (1 hour later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.40196078431372545	1	org.kde.datetime_7:00 AM	clock	Indonesia - Borneo (west, central): 7:00 AM (7 hours later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.7407407407407407	1	org.kde.datetime_7:00 PM	clock	Central Standard Time (EST): 7:00 PM - 1 day (5 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.2612612612612612	1	org.kde.datetime_5:00 PM	clock	Mexico - Chihuahua (US border - west): 5:00 PM - 1 day (7 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.71428571428571419	1	org.kde.datetime_7:00 PM	clock	Canada - EST - ON (Atikokan), NU (Coral H): 7:00 PM - 1 day (5 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.52604166666666663	1	org.kde.datetime_8:00 AM	clock	Australian Western Standard Time: 8:00 AM (8 hours later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.70666666666666667	1	org.kde.datetime_1:00 AM	clock	West Africa Standard Time: 1:00 AM (1 hour later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.28735632183908044	1	org.kde.datetime_5:00 PM	clock	Canada - Mountain - NU (west): 5:00 PM - 1 day (7 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.71212121212121204	1	org.kde.datetime_7:00 AM	clock	Western Indonesia Time: 7:00 AM (7 hours later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	1.3333333333333333	1	org.kde.datetime_7:00 PM	clock	EST: 7:00 PM - 1 day (5 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.73809523809523803	1	org.kde.datetime_12:00 AM	clock	Western Sahara: 12:00 AM (no time difference)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.54761904761904756	1	org.kde.datetime_8:00 AM	clock	Australia - Western Australia (most areas): 8:00 AM (8 hours later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.39285714285714279	1	org.kde.datetime_2:00 PM	clock	United States - Alaska - western Aleutians: 2:00 PM - 1 day (10 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.5	1	org.kde.datetime_9:00 AM	clock	Indonesia - New Guinea (West Papua / Irian Jaya), Malukus/Moluccas: 9:00 AM (9 hours later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.48484848484848481	1	org.kde.datetime_9:00 AM	clock	Timor-Leste: 9:00 AM (9 hours later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.29487179487179482	1	org.kde.datetime_7:00 PM	clock	Canada - EST - Manitoba, ON (northwest): 7:00 PM - 1 day (5 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.66666666666666663	1	org.kde.datetime_2:00 AM	clock	Palestinian Territories - Gaza Strip: 2:00 AM (2 hours later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.95238095238095233	1	org.kde.datetime_7:00 PM	clock	EST5EDT: 7:00 PM - 1 day (5 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.20784313725490194	1	org.kde.datetime_8:00 AM	clock	Indonesia - Borneo (east, south), Sulawesi/Celebes, Bali, Nusa Tengarra, Timor (west): 8:00 AM (8 hours later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.73809523809523803	1	org.kde.datetime_5:00 PM	clock	Creston: 5:00 PM - 1 day (7 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.31249999999999994	1	org.kde.datetime_6:00 PM	clock	Canada - CST - NT (west): 6:00 PM - 1 day (6 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.28735632183908044	1	org.kde.datetime_3:00 PM	clock	United States - Alaska (west): 3:00 PM - 1 day (9 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.7407407407407407	1	org.kde.datetime_7:00 PM	clock	Eastern Standard Time (EST): 7:00 PM - 1 day (5 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.34166666666666662	1	org.kde.datetime_9:00 PM	clock	Brazil - Para (west): 9:00 PM - 1 day (3 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.53153153153153143	1	org.kde.datetime_8:45 AM	clock	Australia - Western Australia (Eucla): 8:45 AM (8 hours and 45 minutes later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.54166666666666663	1	org.kde.datetime_1:00 AM	clock	Budapest: 1:00 AM (1 hour later)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.31249999999999994	1	org.kde.datetime_7:00 PM	clock	Brazil - Amazonas (west): 7:00 PM - 1 day (5 hours earlier)<br>UTC: 12:00 AM	
+org.kde.datetime	50	0.11378205128205128	1	org.kde.datetime_10:00 AM	clock	Australian Eastern Standard Time (AEST): 10:00 AM (10 hours later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.39583333333333331	1	org.kde.datetime_7:00 PM	clock	 (EST): 7:00 PM - 1 day (5 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.10535714285714286	1	org.kde.datetime_2:00 AM	clock	Palestinian Territories - West Bank: 2:00 AM (2 hours later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_6:00 PM	clock	Canada - CST - SK (midwest): 6:00 PM - 1 day (6 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_5:00 AM	clock	Uzbekistan - Uzbekistan (west): 5:00 AM (5 hours later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.095833333333333326	1	org.kde.datetime_12:00 AM	clock	Western European Standard Time: 12:00 AM (no time difference)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.3482142857142857	1	org.kde.datetime_2:00 AM	clock	Estonia: 2:00 AM (2 hours later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_5:00 PM	clock	Canada - MST - Yukon (west): 5:00 PM - 1 day (7 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.3125	1	org.kde.datetime_8:00 PM	clock	West: 8:00 PM - 1 day (4 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_2:00 AM	clock	Bucharest: 2:00 AM (2 hours later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_5:00 AM	clock	Kazakhstan - West Kazakhstan: 5:00 AM (5 hours later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_1:00 AM	clock	Congo - Kinshasa - Dem. Rep. of Congo (west): 1:00 AM (1 hour later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_7:00 AM	clock	Indonesia - Borneo (west, central): 7:00 AM (7 hours later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.13657407407407407	1	org.kde.datetime_7:00 PM	clock	Central Standard Time (EST): 7:00 PM - 1 day (5 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_5:00 PM	clock	Mexico - Chihuahua (US border - west): 5:00 PM - 1 day (7 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.11011904761904762	1	org.kde.datetime_7:00 PM	clock	Canada - EST - ON (Atikokan), NU (Coral H): 7:00 PM - 1 day (5 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_8:00 AM	clock	Australian Western Standard Time: 8:00 AM (8 hours later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.10250000000000001	1	org.kde.datetime_1:00 AM	clock	West Africa Standard Time: 1:00 AM (1 hour later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_5:00 PM	clock	Canada - Mountain - NU (west): 5:00 PM - 1 day (7 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.10795454545454546	1	org.kde.datetime_7:00 AM	clock	Western Indonesia Time: 7:00 AM (7 hours later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.72916666666666663	1	org.kde.datetime_7:00 PM	clock	EST: 7:00 PM - 1 day (5 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.13392857142857142	1	org.kde.datetime_12:00 AM	clock	Western Sahara: 12:00 AM (no time difference)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_8:00 AM	clock	Australia - Western Australia (most areas): 8:00 AM (8 hours later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_2:00 PM	clock	United States - Alaska - western Aleutians: 2:00 PM - 1 day (10 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_9:00 AM	clock	Indonesia - New Guinea (West Papua / Irian Jaya), Malukus/Moluccas: 9:00 AM (9 hours later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_9:00 AM	clock	Timor-Leste: 9:00 AM (9 hours later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_7:00 PM	clock	Canada - EST - Manitoba, ON (northwest): 7:00 PM - 1 day (5 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.0625	1	org.kde.datetime_2:00 AM	clock	Palestinian Territories - Gaza Strip: 2:00 AM (2 hours later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.3482142857142857	1	org.kde.datetime_7:00 PM	clock	EST5EDT: 7:00 PM - 1 day (5 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_8:00 AM	clock	Indonesia - Borneo (east, south), Sulawesi/Celebes, Bali, Nusa Tengarra, Timor (west): 8:00 AM (8 hours later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.13392857142857142	1	org.kde.datetime_5:00 PM	clock	Creston: 5:00 PM - 1 day (7 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_6:00 PM	clock	Canada - CST - NT (west): 6:00 PM - 1 day (6 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_3:00 PM	clock	United States - Alaska (west): 3:00 PM - 1 day (9 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0.13657407407407407	1	org.kde.datetime_7:00 PM	clock	Eastern Standard Time (EST): 7:00 PM - 1 day (5 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_9:00 PM	clock	Brazil - Para (west): 9:00 PM - 1 day (3 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_8:45 AM	clock	Australia - Western Australia (Eucla): 8:45 AM (8 hours and 45 minutes later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_1:00 AM	clock	Budapest: 1:00 AM (1 hour later)<br>Coordinated Universal Time (UTC): 12:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_7:00 PM	clock	Brazil - Amazonas (west): 7:00 PM - 1 day (5 hours earlier)<br>Coordinated Universal Time (UTC): 12:00 AM	
+Q	11:30 PM -> utc	1797127783294	America/Detroit
+org.kde.datetime	50	0.66666666666666663	1	org.kde.datetime_4:30 AM	clock	UTC: 4:30 AM + 1 day (5 hours later)<br>EST: 11:30 PM	
+org.kde.datetime	50	0.0625	1	org.kde.datetime_4:30 AM	clock	Coordinated Universal Time (UTC): 4:30 AM + 1 day (5 hours later)<br>EST: 11:30 PM	
+Q	9:30 AMin tokyo	1797127783299	America/Detroit
+Q	1:00 am x	1797127783305	America/Detroit
+org.kde.datetime	50	0	1	org.kde.datetime_2:00 AM	clock	EST: 2:00 AM (1 hour later)<br>Mexico - Campeche, Yucatan: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_12:00 AM	clock	EST: 12:00 AM (1 hour earlier)<br>Halifax: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_2:00 AM	clock	EST: 2:00 AM (1 hour later)<br>Mexico - Durango; Coahuila, Nuevo Leon, Tamaulipas (most areas): 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_1:00 AM	clock	EST: 1:00 AM (no time difference)<br>Mexico - Quintana Roo: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_3:00 AM	clock	EST: 3:00 AM (2 hours later)<br>Phoenix: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_2:00 AM	clock	EST: 2:00 AM (1 hour later)<br>Mexico - Coahuila, Nuevo Leon, Tamaulipas (US border): 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_3:00 AM	clock	EST: 3:00 AM (2 hours later)<br>Mexico - Baja California Sur, Nayarit (most areas), Sinaloa: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_3:00 AM	clock	EST: 3:00 AM (2 hours later)<br>Mexico - Chihuahua (US border - west): 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_2:00 AM	clock	EST: 2:00 AM (1 hour later)<br>Mexico City: 1:00 AM	
+org.kde.datetime	50	0.047619047619047616	1	org.kde.datetime_2:00 PM	clock	EST: 2:00 PM - 1 day (11 hours earlier)<br>China - Xinjiang Time: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_2:00 AM	clock	EST: 2:00 AM (1 hour later)<br>Mexico - Chihuahua (US border - east): 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_1:00 AM	clock	EST: 1:00 AM (no time difference)<br>posixrules: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_4:00 AM	clock	EST: 4:00 AM (3 hours later)<br>Mexico - Baja California: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_2:00 AM	clock	EST: 2:00 AM (1 hour later)<br>Mexico - Chihuahua (most areas): 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_2:00 AM	clock	EST: 2:00 AM (1 hour later)<br>Mexico - Bahia de Banderas: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_7:00 AM	clock	EST: 7:00 AM - 1 day (18 hours earlier)<br>Kiribati - Phoenix Islands: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_3:00 AM	clock	EST: 3:00 AM (2 hours later)<br>Mexico - Sonora: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_2:00 AM	clock	EST: 2:00 AM (1 hour later)<br>Indiana/Knox: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_2:00 AM	clock	EST: 2:00 AM (1 hour later)<br>Knox IN: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_7:00 AM	clock	EST: 7:00 AM - 1 day (18 hours earlier)<br>Phoenix Islands Time: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_3:00 AM	clock	EST: 3:00 AM (2 hours later)<br>Mexican Pacific Standard Time: 1:00 AM	
+org.kde.datetime	50	0	1	org.kde.datetime_7:00 PM	clock	EST: 7:00 PM - 1 day (6 hours earlier)<br>Luxembourg: 1:00 AM	
+Q	go to bed	1797127783312	America/Detroit
+Q	in harare	1797127783332	America/Detroit
+Q	6/15/26 9:00 AM new york to london	1797127783333	America/Detroit
+org.kde.datetime	50	1.1458333333333335	1	org.kde.datetime_2:00 PM	clock	London: 2:00 PM (5 hours later)<br>New York: 9:00 AM	
+Q	3/8/26 2:30 AM chicago in utc	1797127783345	America/Detroit
+org.kde.datetime	50	1.2380952380952381	1	org.kde.datetime_8:30 AM	clock	UTC: 8:30 AM (6 hours later)<br>Chicago: 2:30 AM	
+org.kde.datetime	50	0.6339285714285714	1	org.kde.datetime_8:30 AM	clock	Coordinated Universal Time (UTC): 8:30 AM (6 hours later)<br>Chicago: 2:30 AM	
+Q	11/1/26 1:30 AM chicago in utc	1797127783356	America/Detroit
+org.kde.datetime	50	1.2380952380952381	1	org.kde.datetime_7:30 AM	clock	UTC: 7:30 AM (6 hours later)<br>Chicago: 1:30 AM	
+org.kde.datetime	50	0.6339285714285714	1	org.kde.datetime_7:30 AM	clock	Coordinated Universal Time (UTC): 7:30 AM (6 hours later)<br>Chicago: 1:30 AM	
+Q	12:00 PM samoa to kiritimati	1797127783369	America/Detroit
+org.kde.datetime	50	1.1499999999999999	1	org.kde.datetime_1:00 PM	clock	Kiritimati: 1:00 PM + 1 day (1 day and 1 hour later)<br>Samoa: 12:00 PM	
+org.kde.datetime	50	0.65714285714285714	1	org.kde.datetime_1:00 PM	clock	Kiritimati: 1:00 PM + 1 day (1 day and 1 hour later)<br>American Samoa Standard Time: 12:00 PM	
+org.kde.datetime	50	0.76428571428571435	1	org.kde.datetime_1:00 PM	clock	Kiritimati: 1:00 PM + 1 day (1 day and 1 hour later)<br>American Samoa: 12:00 PM	
+Q	firefox	1797127783379	America/Detroit
+Q	time	1797127783380	America/Detroit
+org.kde.datetime	50	1	1	org.kde.datetime_9:09:43 PM Eastern Standard Time	clock	Current time is 9:09:43 PM Eastern Standard Time	

@@ -1,0 +1,16 @@
+[Unit]
+Description=Consume pending crashes using DrKonqi
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+# DrKonqi 6.8.4's drkonqi-coredump-pickup.service: crashes from before the
+# session (one at the last logout, say) whose core is still kept, a minute
+# after login.
+PartOf=caelum-session.target
+Requires=caelum-drkonqi-coredump-launcher.socket
+After=caelum-session.target caelum-drkonqi-coredump-launcher.socket
+ConditionUser=!@system
+ConditionEnvironment=XDG_SESSION_DESKTOP=caelum
+ConditionFileIsExecutable=/usr/libexec/drkonqi-coredump-processor
+
+[Service]
+ExecStart=/usr/libexec/drkonqi-coredump-processor --settle-first --pickup --uid %U
+RuntimeMaxSec=30 minutes

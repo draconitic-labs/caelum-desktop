@@ -1,0 +1,17 @@
+--- a/src/xwayland/xwm/surface.rs
++++ b/src/xwayland/xwm/surface.rs
+@@ -936,6 +936,14 @@
+         Ok(())
+     }
+ 
++    /// Returns the desktop the window's `_NET_WM_DESKTOP` names, which a
++    /// client may set before mapping and EWMH has the WM honour then:
++    /// `Some(None)` is all desktops (`0xFFFFFFFF`). Read from the server.
++    pub fn requested_desktop(&self) -> Result<Option<Option<u32>>, ConnectionError> {
++        let desktop = self.read_window_property_u32(self.atoms._NET_WM_DESKTOP)?;
++        Ok(desktop.map(|d| (d != u32::MAX).then_some(d)))
++    }
++
+     /// Sets the window as activated or not.
+     ///
+     /// Allows the client to reflect this state in their UI.

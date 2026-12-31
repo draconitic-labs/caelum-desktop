@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Caelum
+Comment=Caelum: a Wayland session written in Rust
+# Plasma Login Manager 6.8.4 hands Exec as one string to
+# /etc/plasmalogin/wayland-session, which runs it as `exec $@`: split at
+# spaces, no quoting, so the path must have no spaces. No TryExec: that
+# greeter ignores it, and greeters that run as their own user (SDDM, GDM)
+# cannot look into a 0710 home and would hide the session.
+Exec=@BINDIR@/caelum-session
+DesktopNames=Caelum;KDE;

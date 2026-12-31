@@ -1,0 +1,302 @@
+--- a/src/xwayland/xwm/dnd.rs
++++ b/src/xwayland/xwm/dnd.rs
+@@ -276,6 +276,7 @@
+             mapped: true,
+             x11: X11State::Active,
+             wayland: WlState::Active,
++            finished_first: false,
+             source: None,
+             pending_configure: None,
+             metadata: SourceMetadata {
+@@ -292,11 +293,13 @@
+             conn: Arc::downgrade(&xwm.conn),
+             atoms: xwm.atoms,
+             target: window.clone(),
++            root: xwm.screen.root,
+             state: state.clone(),
+             pending_transfers: xwm.dnd.selection.pending_transfers.clone(),
+         };
+         xwm.dnd.active_drag = Some(XwmActiveDrag {
+             target: window,
++            root: xwm.screen.root,
+             owner: xwm.dnd.selection.owner,
+             state,
+             pending_transfers: xwm.dnd.selection.pending_transfers.clone(),
+@@ -544,35 +547,33 @@
+             )?;
+             self.selection.conn.flush()?;
+ 
+-            if matches!(&drag_state.wayland, &WlState::GotFd(_, _)) {
++            if matches!(&drag_state.wayland, &WlState::GotFds(_)) {
+                 let mut wl_state = WlState::Active;
+                 std::mem::swap(&mut drag_state.wayland, &mut wl_state);
+ 
+-                let WlState::GotFd(mime_type, fd) = wl_state else {
++                let WlState::GotFds(fds) = wl_state else {
+                     unreachable!()
+                 };
+ 
+-                let Some(atom) = advertised(&drag_state.targets, &mime_type).map_or_else(
+-                    || atom_from_mime(&mime_type, &self.selection.conn, &self.selection.atoms),
+-                    |atom| Ok(Some(atom)),
+-                )?
+-                else {
+-                    warn!("Unable to determine atom for mime_type ({})", mime_type);
+-                    return Ok(());
+-                };
+-
+-                drag.pending_transfers
+-                    .lock()
+-                    .unwrap()
+-                    .insert(*drag.target, (drag.target.clone(), fd));
+-
+-                self.selection.conn.convert_selection(
+-                    drag.owner,
+-                    self.selection.atoms.XdndSelection,
+-                    atom,
+-                    self.selection.atoms._WL_SELECTION,
+-                    drag_state.last_timestamp.unwrap(),
+-                )?;
++                for (mime_type, fd) in fds {
++                    let Some(atom) = advertised(&drag_state.targets, &mime_type).map_or_else(
++                        || atom_from_mime(&mime_type, &self.selection.conn, &self.selection.atoms),
++                        |atom| Ok(Some(atom)),
++                    )?
++                    else {
++                        warn!("Unable to determine atom for mime_type ({})", mime_type);
++                        continue;
++                    };
++                    request_transfer(
++                        &self.selection.conn,
++                        &self.selection.atoms,
++                        drag.root,
++                        &drag.pending_transfers,
++                        atom,
++                        drag_state.last_timestamp.unwrap(),
++                        fd,
++                    )?;
++                }
+                 self.selection.conn.flush()?;
+             }
+         }
+@@ -597,7 +598,7 @@
+ 
+             state.x11 = X11State::Left;
+ 
+-            if matches!(&state.wayland, &WlState::GotFd(_, _) | &WlState::Dropped) {
++            if matches!(&state.wayland, &WlState::GotFds(_) | &WlState::Dropped) {
+                 state.wayland = WlState::Finished;
+             }
+             if matches!(&state.wayland, &WlState::Cancelled | &WlState::Finished) {
+@@ -644,6 +645,23 @@
+                 Ok(())
+             };
+ 
++            // A target that finishes at once at its drop (Chrome does) can
++            // beat the source's XdndDrop: the drop worked, so it is
++            // reported as accepted once both have come, as KWin's
++            // `XToWlDrag::tryFinish` does.
++            if state.finished_first {
++                let data = [*drag.target, 1, state.active_action.to_x(atoms), 0, 0];
++                conn.send_event(
++                    false,
++                    source,
++                    EventMask::NO_EVENT,
++                    ClientMessageEvent::new(32, source, atoms.XdndFinished, data),
++                )?;
++                conn.flush()?;
++                state.x11 = X11State::Finished;
++                return Ok(());
++            }
++
+             if matches!(&state.wayland, &WlState::Cancelled | &WlState::Finished) {
+                 failed()?;
+                 return Ok(());
+@@ -653,37 +671,39 @@
+                 state.last_timestamp = Some(data[2]);
+             }
+ 
+-            if matches!(&state.wayland, &WlState::GotFd(_, _)) {
++            if matches!(&state.wayland, &WlState::GotFds(_)) {
+                 let mut wl_state = WlState::Dropped;
+                 std::mem::swap(&mut state.wayland, &mut wl_state);
+ 
+-                let WlState::GotFd(mime_type, fd) = wl_state else {
++                let WlState::GotFds(fds) = wl_state else {
+                     unreachable!()
+                 };
+ 
+-                drag.pending_transfers
+-                    .lock()
+-                    .unwrap()
+-                    .insert(*drag.target, (drag.target.clone(), fd));
+-
+-                let Some(atom) = advertised(&state.targets, &mime_type).map_or_else(
+-                    || atom_from_mime(&mime_type, &self.selection.conn, &self.selection.atoms),
+-                    |atom| Ok(Some(atom)),
+-                )?
+-                else {
+-                    warn!("Unable to determine atom for mime_type ({})", mime_type);
+-
++                let mut requested = false;
++                for (mime_type, fd) in fds {
++                    let Some(atom) = advertised(&state.targets, &mime_type).map_or_else(
++                        || atom_from_mime(&mime_type, &self.selection.conn, &self.selection.atoms),
++                        |atom| Ok(Some(atom)),
++                    )?
++                    else {
++                        warn!("Unable to determine atom for mime_type ({})", mime_type);
++                        continue;
++                    };
++                    request_transfer(
++                        conn,
++                        atoms,
++                        drag.root,
++                        &drag.pending_transfers,
++                        atom,
++                        state.last_timestamp.unwrap_or(x11rb::CURRENT_TIME),
++                        fd,
++                    )?;
++                    requested = true;
++                }
++                if !requested {
+                     failed()?;
+                     return Ok(());
+-                };
+-
+-                conn.convert_selection(
+-                    drag.owner,
+-                    atoms.XdndSelection,
+-                    atom,
+-                    atoms._WL_SELECTION,
+-                    state.last_timestamp.unwrap_or(x11rb::CURRENT_TIME),
+-                )?;
++                }
+                 conn.flush()?;
+             }
+ 
+@@ -693,6 +713,43 @@
+     }
+ }
+ 
++/// Asks the X11 drag source for `atom` on a requestor window of its own, as
++/// KWin's `TransferXtoWl` does: a Wayland client may ask for several types
++/// at once (Chrome does at enter, before any drop), and requests sharing one
++/// requestor would share its reply property and replace each other's fd.
++fn request_transfer(
++    conn: &Arc<RustConnection>,
++    atoms: &Atoms,
++    root: X11Window,
++    pending: &Mutex<HashMap<X11Window, (OwnedX11Window, OwnedFd)>>,
++    atom: Atom,
++    timestamp: u32,
++    fd: OwnedFd,
++) -> Result<(), ReplyOrIdError> {
++    let requestor = conn.generate_id()?;
++    conn.create_window(
++        0,
++        requestor,
++        root,
++        0,
++        0,
++        1,
++        1,
++        0,
++        WindowClass::INPUT_ONLY,
++        0,
++        &CreateWindowAux::new().event_mask(EventMask::PROPERTY_CHANGE),
++    )?;
++    let window = OwnedX11Window::new(requestor, conn);
++    pending.lock().unwrap().insert(requestor, (window, fd));
++    if let Err(err) = conn.convert_selection(requestor, atoms.XdndSelection, atom, atoms._WL_SELECTION, timestamp) {
++        // Dropping the entry closes the fd and destroys the window.
++        pending.lock().unwrap().remove(&requestor);
++        return Err(err.into());
++    }
++    Ok(())
++}
++
+ impl DndAction {
+     fn from_x(atom: Atom, atoms: &Atoms) -> DndAction {
+         match atom {
+@@ -726,7 +783,8 @@
+     Active,
+     Cancelled,
+     Dropped,
+-    GotFd(String, OwnedFd),
++    /// Receives asked for before the first XdndPosition's timestamp.
++    GotFds(Vec<(String, OwnedFd)>),
+     Finished,
+ }
+ 
+@@ -734,6 +792,8 @@
+ struct XwmSourceState {
+     x11: X11State,
+     wayland: WlState,
++    /// The Wayland target finished before the source's XdndDrop arrived.
++    finished_first: bool,
+     source: Option<X11Window>,
+ 
+     mapped: bool,
+@@ -751,6 +811,8 @@
+ #[derive(Debug)]
+ pub struct XwmActiveDrag {
+     target: OwnedX11Window,
++    /// The parent of each transfer's requestor window.
++    root: X11Window,
+     owner: X11Window,
+ 
+     state: Arc<Mutex<XwmSourceState>>,
+@@ -764,6 +826,8 @@
+     atoms: Atoms,
+ 
+     target: OwnedX11Window,
++    /// The parent of each transfer's requestor window.
++    root: X11Window,
+ 
+     state: Arc<Mutex<XwmSourceState>>,
+     pending_transfers: Arc<Mutex<HashMap<X11Window, (OwnedX11Window, OwnedFd)>>>,
+@@ -820,24 +884,23 @@
+                     return;
+                 };
+ 
+-                self.pending_transfers
+-                    .lock()
+-                    .unwrap()
+-                    .insert(*self.target, (self.target.clone(), fd));
+-
+-                if let Err(err) = conn.convert_selection(
+-                    *self.target,
+-                    self.atoms.XdndSelection,
++                if let Err(err) = request_transfer(
++                    &conn,
++                    &self.atoms,
++                    self.root,
++                    &self.pending_transfers,
+                     atom,
+-                    self.atoms._WL_SELECTION,
+                     timestamp,
++                    fd,
+                 ) {
+                     warn!("Failed to request selection for Dnd drop: {:?}", err);
+-                    self.pending_transfers.lock().unwrap().remove(&self.target);
+                     return;
+                 }
+             } else {
+-                state.wayland = WlState::GotFd(mime_type.to_string(), fd);
++                match &mut state.wayland {
++                    WlState::GotFds(fds) => fds.push((mime_type.to_string(), fd)),
++                    wayland => *wayland = WlState::GotFds(vec![(mime_type.to_string(), fd)]),
++                }
+             }
+ 
+             let _ = conn.flush();
+@@ -896,6 +959,8 @@
+                 let _ = conn.flush();
+             }
+             state.x11 = X11State::Finished;
++        } else {
++            state.finished_first = true;
+         }
+ 
+         state.wayland = WlState::Finished;

@@ -1,0 +1,25 @@
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -960,6 +960,22 @@
+         self.id
+     }
+ 
++    /// Restacks an override-redirect window, which the WM's own stacking
++    /// order leaves out: next to `sibling` as `mode` says, or above or
++    /// below every window without one.
++    pub fn restack_override_redirect(
++        &self,
++        window: &X11Surface,
++        sibling: Option<&X11Surface>,
++        mode: StackMode,
++    ) -> Result<(), ConnectionError> {
++        let id = |s: &X11Surface| s.mapped_window_id().unwrap_or_else(|| s.window_id());
++        let mut aux = ConfigureWindowAux::new().stack_mode(mode);
++        aux.sibling = sibling.map(id);
++        self.conn.configure_window(id(window), &aux)?;
++        self.conn.flush()
++    }
++
+     /// Raises a window in the internal X11 state
+     ///
+     /// Needs to be called to match raising of windows inside the compositor to keep the stacking order

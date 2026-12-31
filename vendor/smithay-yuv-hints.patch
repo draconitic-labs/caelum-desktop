@@ -1,0 +1,73 @@
+--- a/src/backend/allocator/dmabuf.rs
++++ b/src/backend/allocator/dmabuf.rs
+@@ -50,6 +50,8 @@
+     /// This is inferred from client apis, however there is no kernel api or guarantee this is correct
+     #[cfg(feature = "backend_drm")]
+     node: Mutex<Option<DrmNode>>,
++    /// `EGL_YUV_COLOR_SPACE_HINT_EXT` and `EGL_SAMPLE_RANGE_HINT_EXT` for its import
++    yuv_hints: std::sync::Mutex<Option<(i32, i32)>>,
+ }
+ 
+ #[derive(Debug)]
+@@ -222,6 +224,7 @@
+                 flags,
+                 #[cfg(feature = "backend_drm")]
+                 node: Mutex::new(None),
++                yuv_hints: std::sync::Mutex::new(None),
+             },
+         }
+     }
+@@ -246,6 +249,19 @@
+         self.0.planes.iter().map(|p| p.stride)
+     }
+ 
++    /// Sets the YCbCr hints for importing this buffer as an EGL image: the values of
++    /// `EGL_YUV_COLOR_SPACE_HINT_EXT` and `EGL_SAMPLE_RANGE_HINT_EXT`, or `None` for the
++    /// driver's defaults. They apply to imports made afterwards. Returns whether they changed.
++    pub fn set_yuv_hints(&self, hints: Option<(i32, i32)>) -> bool {
++        let mut h = self.0.yuv_hints.lock().unwrap();
++        std::mem::replace(&mut *h, hints) != hints
++    }
++
++    /// The YCbCr import hints set with [`Dmabuf::set_yuv_hints`].
++    pub fn yuv_hints(&self) -> Option<(i32, i32)> {
++        *self.0.yuv_hints.lock().unwrap()
++    }
++
+     /// Returns if this buffer format has any vendor-specific modifiers set or is implicit/linear
+     pub fn has_modifier(&self) -> bool {
+         self.0.modifier != Modifier::Invalid && self.0.modifier != Modifier::Linear
+--- a/src/backend/egl/display.rs
++++ b/src/backend/egl/display.rs
+@@ -812,6 +812,15 @@
+             }
+         }
+ 
++        if let Some((space, range)) = dmabuf.yuv_hints() {
++            out.extend([
++                ffi::egl::YUV_COLOR_SPACE_HINT_EXT as i32,
++                space,
++                ffi::egl::SAMPLE_RANGE_HINT_EXT as i32,
++                range,
++            ]);
++        }
++
+         out.push(ffi::egl::NONE as i32);
+ 
+         unsafe {
+--- a/src/backend/renderer/gles/mod.rs
++++ b/src/backend/renderer/gles/mod.rs
+@@ -1218,6 +1218,13 @@
+ impl ImportDmaWl for GlesRenderer {}
+ 
+ impl GlesRenderer {
++    /// Drops the cached import of `buffer`, so that the next `import_dmabuf` creates a new
++    /// EGL image (after [`Dmabuf::set_yuv_hints`] changed its import hints). Textures already
++    /// imported stay valid.
++    pub fn forget_dmabuf(&mut self, buffer: &Dmabuf) {
++        self.dmabuf_cache.remove(&buffer.weak());
++    }
++
+     #[profiling::function]
+     fn existing_dmabuf_texture(&self, buffer: &Dmabuf) -> Result<Option<GlesTexture>, GlesError> {
+         let Some(texture) = self.dmabuf_cache.get(&buffer.weak()) else {

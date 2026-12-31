@@ -1,0 +1,170 @@
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -191,6 +191,14 @@
+             _NET_WM_WINDOW_TYPE_TOOLBAR,
+             _NET_WM_WINDOW_TYPE_TOOLTIP,
+             _NET_WM_WINDOW_TYPE_UTILITY,
++            _NET_WM_WINDOW_TYPE_DOCK,
++            _NET_WM_WINDOW_TYPE_DESKTOP,
++            _KDE_NET_WM_WINDOW_TYPE_ON_SCREEN_DISPLAY,
++            _KDE_NET_WM_WINDOW_TYPE_CRITICAL_NOTIFICATION,
++            _KDE_NET_WM_WINDOW_TYPE_APPLET_POPUP,
++            _KDE_NET_WM_WINDOW_TYPE_OVERRIDE,
++            _NET_WM_STRUT,
++            _NET_WM_STRUT_PARTIAL,
+             _NET_WM_STATE_MODAL,
+             _MOTIF_WM_HINTS,
+             _NET_STARTUP_ID,
+@@ -819,6 +827,13 @@
+                 atoms._NET_DESKTOP_GEOMETRY,
+                 atoms._NET_DESKTOP_VIEWPORT,
+                 atoms._NET_WORKAREA,
++                atoms._NET_WM_WINDOW_TYPE,
++                atoms._NET_WM_WINDOW_TYPE_DOCK,
++                atoms._NET_WM_WINDOW_TYPE_DESKTOP,
++                atoms._NET_WM_WINDOW_TYPE_SPLASH,
++                atoms._NET_WM_WINDOW_TYPE_NOTIFICATION,
++                atoms._NET_WM_STRUT,
++                atoms._NET_WM_STRUT_PARTIAL,
+             ],
+         )?;
+         conn.change_property32(
+--- a/src/xwayland/xwm/surface.rs
++++ b/src/xwayland/xwm/surface.rs
+@@ -116,6 +116,8 @@
+     opacity: Option<u32>,
+     // The client's bounding shape (SHAPE), in client coordinates
+     bounding_shape: Option<Vec<Rectangle<i32, Client>>>,
++    // `_NET_WM_STRUT_PARTIAL` (or `_NET_WM_STRUT` along whole edges)
++    strut: Option<[u32; 12]>,
+ }
+ 
+ /// The states a client asked for in the `_NET_WM_STATE` it set before
+@@ -189,6 +191,16 @@
+     Toolbar,
+     Tooltip,
+     Utility,
++    /// `_NET_WM_WINDOW_TYPE_DOCK`: a panel or dock
++    Dock,
++    /// `_NET_WM_WINDOW_TYPE_DESKTOP`: the desktop background window
++    Desktop,
++    /// KDE's `_KDE_NET_WM_WINDOW_TYPE_ON_SCREEN_DISPLAY`
++    OnScreenDisplay,
++    /// KDE's `_KDE_NET_WM_WINDOW_TYPE_CRITICAL_NOTIFICATION`
++    CriticalNotification,
++    /// KDE's `_KDE_NET_WM_WINDOW_TYPE_APPLET_POPUP`
++    AppletPopup,
+ }
+ 
+ /// Window properties of [`X11Surface`]s
+@@ -208,6 +220,8 @@
+     Opacity,
+     /// The bounding or input shape (SHAPE extension)
+     Shape,
++    /// `_NET_WM_STRUT_PARTIAL` or `_NET_WM_STRUT`
++    Strut,
+ }
+ 
+ impl X11Surface {
+@@ -260,6 +274,7 @@
+                 desktop: None,
+                 opacity: None,
+                 bounding_shape: None,
++                strut: None,
+             })),
+             xdnd_active,
+             user_data: Arc::new(UserDataMap::new()),
+@@ -904,10 +919,43 @@
+                 x if *x == self.atoms._NET_WM_WINDOW_TYPE_TOOLBAR => Some(WmWindowType::Toolbar),
+                 x if *x == self.atoms._NET_WM_WINDOW_TYPE_TOOLTIP => Some(WmWindowType::Tooltip),
+                 x if *x == self.atoms._NET_WM_WINDOW_TYPE_UTILITY => Some(WmWindowType::Utility),
++                x if *x == self.atoms._NET_WM_WINDOW_TYPE_DOCK => Some(WmWindowType::Dock),
++                x if *x == self.atoms._NET_WM_WINDOW_TYPE_DESKTOP => Some(WmWindowType::Desktop),
++                x if *x == self.atoms._KDE_NET_WM_WINDOW_TYPE_ON_SCREEN_DISPLAY => {
++                    Some(WmWindowType::OnScreenDisplay)
++                }
++                x if *x == self.atoms._KDE_NET_WM_WINDOW_TYPE_CRITICAL_NOTIFICATION => {
++                    Some(WmWindowType::CriticalNotification)
++                }
++                x if *x == self.atoms._KDE_NET_WM_WINDOW_TYPE_APPLET_POPUP => Some(WmWindowType::AppletPopup),
+                 _ => None,
+             })
+     }
+ 
++    /// Returns whether the window's type list holds KDE's
++    /// `_KDE_NET_WM_WINDOW_TYPE_OVERRIDE`, which asks for no border (KWin's
++    /// `detectNoBorder`). It is a flag beside the window's type, which
++    /// [`Self::window_type`] skips.
++    pub fn is_override_type(&self) -> bool {
++        let state = self.state.lock().unwrap();
++        state.window_type.contains(&self.atoms._KDE_NET_WM_WINDOW_TYPE_OVERRIDE)
++    }
++
++    /// Returns the space the window reserves at the X screen's edges, as
++    /// EWMH's `_NET_WM_STRUT_PARTIAL` orders it (left, right, top, bottom
++    /// widths, then the start and end of each: left y, right y, top x,
++    /// bottom x), in logical coordinates of the X screen. A window with
++    /// only `_NET_WM_STRUT` reserves along whole edges.
++    pub fn strut(&self) -> Option<[i32; 12]> {
++        let client_scale = self
++            .client_scale
++            .as_ref()
++            .map(|s| s.load(Ordering::Acquire))
++            .unwrap_or(1.);
++        let strut = self.state.lock().unwrap().strut?;
++        Some(strut.map(|v| (v.min(i32::MAX as u32) as f64 / client_scale).round() as i32))
++    }
++
+     fn change_net_state(&self, added: &[Atom], removed: &[Atom]) -> Result<(), ConnectionError> {
+         let mut state = self.state.lock().unwrap();
+ 
+@@ -1016,6 +1064,7 @@
+         self.update_startup_id()?;
+         self.update_pid()?;
+         self.update_opacity()?;
++        self.update_strut()?;
+         Ok(())
+     }
+ 
+@@ -1065,6 +1114,10 @@
+                 self.update_opacity()?;
+                 Ok(Some(WmWindowProperty::Opacity))
+             }
++            atom if atom == self.atoms._NET_WM_STRUT_PARTIAL || atom == self.atoms._NET_WM_STRUT => {
++                self.update_strut()?;
++                Ok(Some(WmWindowProperty::Strut))
++            }
+ 
+             _ => Ok(None), // unknown
+         }
+@@ -1155,6 +1208,30 @@
+         Ok(())
+     }
+ 
++    fn update_strut(&self) -> Result<(), ConnectionError> {
++        let conn = self.conn.upgrade().ok_or(ConnectionError::UnknownError)?;
++        let read = |atom: Atom| -> Result<Option<Vec<u32>>, ConnectionError> {
++            match conn
++                .get_property(false, self.window, atom, AtomEnum::CARDINAL, 0, 12)?
++                .reply_unchecked()
++            {
++                Ok(Some(reply)) => Ok(reply.value32().map(|v| v.collect())),
++                Ok(None) | Err(ConnectionError::ParseError(_)) => Ok(None),
++                Err(err) => Err(err),
++            }
++        };
++        // `_NET_WM_STRUT_PARTIAL` wins; `_NET_WM_STRUT` covers whole edges
++        // (X coordinates are 16 bits).
++        let strut = match read(self.atoms._NET_WM_STRUT_PARTIAL)? {
++            Some(v) if v.len() >= 12 => v[..12].try_into().ok(),
++            _ => read(self.atoms._NET_WM_STRUT)?
++                .filter(|v| v.len() >= 4)
++                .map(|v| [v[0], v[1], v[2], v[3], 0, 0x7fff, 0, 0x7fff, 0, 0x7fff, 0, 0x7fff]),
++        };
++        self.state.lock().unwrap().strut = strut.filter(|s: &[u32; 12]| s[..4].iter().any(|w| *w > 0));
++        Ok(())
++    }
++
+     fn update_opacity(&self) -> Result<(), ConnectionError> {
+         // A deleted property makes the window opaque again.
+         let opacity = self.read_window_property_u32(self.atoms._NET_WM_WINDOW_OPACITY)?;

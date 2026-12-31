@@ -1,0 +1,14 @@
+--- a/src/backend/renderer/element/utils/elements.rs
++++ b/src/backend/renderer/element/utils/elements.rs
+@@ -30,6 +30,11 @@
+             scale: scale.into(),
+         }
+     }
++
++    /// The element being re-scaled.
++    pub fn element(&self) -> &E {
++        &self.element
++    }
+ }
+ 
+ impl<E: Element> Element for RescaleRenderElement<E> {

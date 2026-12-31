@@ -1,0 +1,21 @@
+[package]
+name = "caelum-polkit"
+description = "Caelum's polkit authentication agent: registers for the session, asks for the password in a wisp dialog and runs polkit's helper"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+caelum-config.workspace = true
+caelum-sysui.workspace = true
+libc.workspace = true
+wisp.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+caelum-sysui = { workspace = true, features = ["testbus"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,57 @@
+[package]
+name = "caelum-shell"
+description = "Caelum's desktop shell: the panel, its widgets and their popups, drawn with wisp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "caelum-shell"
+path = "src/main.rs"
+
+[dependencies]
+caelum-config.workspace = true
+caelum-ipc.workspace = true
+# Icons (src/icons.rs): SVG/SVGZ through resvg, gzip for recolouring SVGZ.
+flate2 = "1"
+resvg = { version = "0.51", default-features = false, features = ["svgz"] }
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+zune-jpeg = "0.5"
+jiff = "1"
+wisp = { package = "wisp-gui", git = "https://github.com/draconitic-labs/wisp", tag = "v0.1.0" }
+roxmltree = "0.21"
+toml_edit = "0.25"
+regex-lite = "0.1"
+
+[target.'cfg(not(target_os = "wasi"))'.dependencies]
+caelum-sysui.workspace = true
+caelum-kglobalaccel = { path = "../caelum-kglobalaccel" }
+quick-xml = "0.41"
+zbus = { version = "5.19", default-features = false, features = ["async-io"] }
+async-io = "2.3"
+libc = "0.2"
+async-executor = "1.11"
+async-lock = "3.3"
+futures-lite = { version = "2.6", default-features = false, features = ["std"] }
+wayland-client = "0.31"
+wayland-scanner = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+pulseaudio = "0.3"
+lewton = "0.10"
+ureq = "3.6"
+
+[dev-dependencies]
+tempfile = "3"
+# A fake systemd over a socket pair in the launch tests.
+zbus = { version = "5.19", default-features = false, features = ["async-io", "p2p"] }
+futures-lite = { version = "2.6", default-features = false, features = ["std"] }
+# Test buses that end with their test, killed outright too (`testbus::spawn_tied`).
+caelum-sysui = { workspace = true, features = ["testbus"] }
+
+[lints]
+workspace = true

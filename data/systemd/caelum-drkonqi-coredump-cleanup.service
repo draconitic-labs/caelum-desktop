@@ -1,0 +1,14 @@
+[Unit]
+Description=Cleaning DrKonqi data
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+# DrKonqi 6.8.4's drkonqi-coredump-cleanup.service: at login and weekly,
+# old KCrash data and DrKonqi's copies of cores go.
+ConditionPathExistsGlob=|%C/kcrash-metadata/*.ini
+ConditionPathExistsGlob=|%C/drkonqi/cores/*
+PartOf=caelum-session.target
+After=caelum-session.target
+ConditionFileIsExecutable=/usr/libexec/drkonqi-coredump-cleanup
+
+[Service]
+ExecStart=/usr/libexec/drkonqi-coredump-cleanup %C
+RuntimeMaxSec=30 minutes

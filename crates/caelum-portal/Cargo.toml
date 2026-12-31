@@ -1,0 +1,26 @@
+[package]
+name = "caelum-portal"
+description = "Caelum's xdg-desktop-portal backend for Screenshot, ScreenCast and RemoteDesktop: brokers sessions; the compositor produces the PipeWire streams and takes the input"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+caelum-config.workspace = true
+caelum-ipc.workspace = true
+caelum-sysui.workspace = true
+libc.workspace = true
+# The Clipboard portal is a data-control client (ext_data_control_v1); both
+# crates are already in the workspace's lock (caelum-shell, caelum-comp).
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wisp.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+caelum-sysui = { workspace = true, features = ["testbus"] }
+
+[lints]
+workspace = true

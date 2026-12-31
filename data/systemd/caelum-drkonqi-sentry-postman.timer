@@ -1,0 +1,11 @@
+[Unit]
+Description=Submitting pending crash events
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+# DrKonqi 6.8.4's drkonqi-sentry-postman.timer: reports that could not be
+# sent yet are tried again hourly.
+ConditionPathExistsGlob=%C/drkonqi/sentry-envelopes/*
+PartOf=caelum-session.target
+
+[Timer]
+OnCalendar=hourly
+Persistent=false

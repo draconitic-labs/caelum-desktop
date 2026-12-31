@@ -1,0 +1,25 @@
+[Unit]
+Description=Caelum session
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+# Started by caelum-session once the compositor has its socket; stopping it
+# (at logout) stops graphical-session.target and every unit PartOf it.
+BindsTo=graphical-session.target
+Before=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target
+Wants=caelum-shell.service caelum-polkit.service caelum-kded.service caelum-kglobalaccel.service
+# KDE's portal backend with XDG_CURRENT_DESKTOP=KDE (its unit says why).
+Wants=caelum-portal-kde.service
+# Jobs Plasma's units do for the user's apps: the wallet unlock from the login password, the file indexer, and
+# the ssh agent (Fedora's plasma-core.target.d/ssh-agent.conf). Autostart
+# then skips pam_kwallet_init and baloo_file (X-systemd-skip).
+Wants=caelum-kwallet-pam.service caelum-baloo.service ssh-agent.service
+# DrKonqi's crash dialog (Plasma's units are part of plasma-core.target):
+# the socket DrKonqi's root processor sends each crash to, the pickup of
+# crashes from before login, cleaning its data, and sending reports.
+Wants=caelum-drkonqi-coredump-launcher.socket caelum-drkonqi-coredump-pickup.service
+Wants=caelum-drkonqi-coredump-cleanup.timer caelum-drkonqi-coredump-cleanup.service
+Wants=caelum-drkonqi-sentry-postman.path caelum-drkonqi-sentry-postman.timer
+# Autostart entries that run only when they have something to do; the
+# session's skip list leaves them to these units.
+Wants=caelum-reminders.service caelum-reminders.path caelum-blueman.service

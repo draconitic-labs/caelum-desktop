@@ -1,0 +1,20 @@
+--- a/src/backend/renderer/damage/mod.rs
++++ b/src/backend/renderer/damage/mod.rs
+@@ -570,7 +570,16 @@ impl OutputDamageTracker {
+                     d
+                 })
+                 .filter_map(|geo| geo.intersection(output_geo));
+-            self.damage.extend(element_output_damage);
++            // Damage behind an opaque region changes no pixel of this frame. When
++            // that region goes, everything it covered is damaged then ("damage
++            // regions no longer covered" below), so nothing is lost here.
++            element_damage.clear();
++            element_damage.extend(element_output_damage);
++            element_damage = Rectangle::subtract_rects_many_in_place(
++                element_damage,
++                self.opaque_regions.iter().copied(),
++            );
++            self.damage.extend_from_slice(&element_damage);
+ 
+             let element_opaque_regions_start_index = self.opaque_regions.len();
+             let element_opaque_regions = element

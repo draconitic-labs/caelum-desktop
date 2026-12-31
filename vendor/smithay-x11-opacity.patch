@@ -1,0 +1,87 @@
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -194,6 +194,7 @@
+             _NET_WM_STATE_MODAL,
+             _MOTIF_WM_HINTS,
+             _NET_STARTUP_ID,
++            _NET_WM_WINDOW_OPACITY,
+ 
+             // server -> client
+             WM_S0,
+--- a/src/xwayland/xwm/surface.rs
++++ b/src/xwayland/xwm/surface.rs
+@@ -111,6 +111,8 @@
+     requested_states: RequestedStates,
+     // `_NET_WM_DESKTOP` as last written: `Some(None)` is all desktops
+     desktop: Option<Option<u32>>,
++    // `_NET_WM_WINDOW_OPACITY`, 0 (transparent) to `u32::MAX` (opaque)
++    opacity: Option<u32>,
+ }
+ 
+ /// The states a client asked for in the `_NET_WM_STATE` it set before
+@@ -200,6 +202,7 @@
+     MotifHints,
+     StartupId,
+     Pid,
++    Opacity,
+ }
+ 
+ impl X11Surface {
+@@ -250,6 +253,7 @@
+                 pending_ping_timestamp: None,
+                 requested_states: RequestedStates::default(),
+                 desktop: None,
++                opacity: None,
+             })),
+             xdnd_active,
+             user_data: Arc::new(UserDataMap::new()),
+@@ -431,6 +435,16 @@
+         self.state.lock().unwrap().pid
+     }
+ 
++    /// Returns the window's `_NET_WM_WINDOW_OPACITY` as a factor from 0.0
++    /// (transparent) to 1.0 (opaque, also without the property).
++    pub fn opacity(&self) -> f64 {
++        self.state
++            .lock()
++            .unwrap()
++            .opacity
++            .map_or(1.0, |o| o as f64 / u32::MAX as f64)
++    }
++
+     /// Returns if the window is considered to be a popup.
+     ///
+     /// Corresponds to the internal `_NET_WM_STATE_MODAL` state of the underlying X11 window.
+@@ -854,6 +868,7 @@
+         self.update_motif_hints()?;
+         self.update_startup_id()?;
+         self.update_pid()?;
++        self.update_opacity()?;
+         Ok(())
+     }
+ 
+@@ -899,6 +914,10 @@
+                 self.update_pid()?;
+                 Ok(Some(WmWindowProperty::Pid))
+             }
++            atom if atom == self.atoms._NET_WM_WINDOW_OPACITY => {
++                self.update_opacity()?;
++                Ok(Some(WmWindowProperty::Opacity))
++            }
+ 
+             _ => Ok(None), // unknown
+         }
+@@ -989,6 +1008,13 @@
+         Ok(())
+     }
+ 
++    fn update_opacity(&self) -> Result<(), ConnectionError> {
++        // A deleted property makes the window opaque again.
++        let opacity = self.read_window_property_u32(self.atoms._NET_WM_WINDOW_OPACITY)?;
++        self.state.lock().unwrap().opacity = opacity;
++        Ok(())
++    }
++
+     fn update_protocols(&self) -> Result<(), ConnectionError> {
+         let conn = self.conn.upgrade().ok_or(ConnectionError::UnknownError)?;
+         let Some(protocols) = (match conn

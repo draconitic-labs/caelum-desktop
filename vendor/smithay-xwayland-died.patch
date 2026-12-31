@@ -1,0 +1,12 @@
+--- a/src/xwayland/xserver.rs
++++ b/src/xwayland/xserver.rs
+@@ -349,7 +349,8 @@ impl Instance {
+             trace!(?res, "read from XWayland displayfd");
+ 
+             match res {
+-                Ok(0) => return Ok(None),
++                // It exited before it was ready.
++                Ok(0) => return Err(std::io::ErrorKind::UnexpectedEof.into()),
+                 Ok(len) if (buf[..len]).contains(&b'\n') => return Ok(self.x11_socket.take()),
+                 Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => return Ok(None),
+                 Err(err) => return Err(err.into()),

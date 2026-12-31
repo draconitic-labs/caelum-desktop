@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
+<title>Caelum, a desktop to sit down at</title>
+<meta name="description" content="A desktop computer in a page. Open the programs, drop your own files on it, and take home what you like.">
+<link rel="canonical" href="https://draconitic.com/computer">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="license" href="/computer/licences.txt">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Caelum, a desktop to sit down at">
+<meta property="og:description" content="A desktop computer in a page. Open the programs, drop your own files on it, and take home what you like.">
+<meta property="og:url" content="https://draconitic.com/computer">
+<meta property="og:image" content="https://draconitic.com/computer/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="desk.css">
+<link rel="modulepreload" href="desk.js">
+<link rel="modulepreload" href="wisp.js">
+<link rel="modulepreload" href="wasi.js">
+<link rel="modulepreload" href="wall.js">
+<link rel="preload" href="system.bin" as="fetch" crossorigin>
+<link rel="preload" href="shell.wasm" as="fetch" type="application/wasm" crossorigin>
+</head>
+<body>
+<div id="wall"></div>
+<main id="desk">
+<h1 hidden>Caelum</h1>
+<div id="below"></div>
+<div id="windows"></div>
+<div id="ghost"></div>
+<div id="above"></div>
+<div id="shield"></div>
+<textarea id="type" aria-label="Keyboard input" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="none"></textarea>
+</main>
+<noscript>This computer needs JavaScript.</noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Caelum's kded6 module policy. Only caelum-kded.service reads this file
+# (it puts this directory first in kded6's XDG_CONFIG_DIRS); Plasma never
+# does. Each module here does a job a Caelum part already does, so it stays
+# off under Caelum. [$i] stops the user's ~/.config/kded5rc from turning it
+# back on in a Caelum session; Plasma's own settings are untouched.
+
+# Volume and microphone keys and their OSD: Caelum's kmix shortcuts and
+# the shell's volume OSD.
+[Module-audioshortcutsservice][$i]
+autoload=false
+
+# Media keys: Caelum's mediacontrol shortcuts.
+[Module-mprisservice][$i]
+autoload=false
+
+# Log out, restart and shut down shortcuts: Caelum's ksmserver shortcuts
+# and the shell's logout prompt.
+[Module-plasma_session_shortcuts][$i]
+autoload=false

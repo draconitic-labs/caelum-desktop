@@ -1,0 +1,12 @@
+[Unit]
+Description=Cleaning DrKonqi data
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+# DrKonqi 6.8.4's drkonqi-coredump-cleanup.timer, for sessions that only
+# ever sleep. Without its After=timers.target: a timer is ordered before
+# timers.target, so that makes an ordering cycle.
+PartOf=caelum-session.target
+ConditionEnvironment=XDG_SESSION_DESKTOP=caelum
+
+[Timer]
+OnCalendar=weekly
+Persistent=false

@@ -1,0 +1,192 @@
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -1112,6 +1112,71 @@
+         self.update_stacking_order_impl(order, StackingDirection::Upwards)
+     }
+ 
++    /// A new record for `window`, a child of the root, with its geometry and
++    /// properties as they are now; added to `windows`.
++    fn track_window(
++        &mut self,
++        window: X11Window,
++        override_redirect: bool,
++    ) -> Result<X11Surface, Box<dyn std::error::Error>> {
++        let geo = self.conn.get_geometry(window)?.reply()?;
++        let geometry = Rectangle::<i32, Client>::new(
++            (geo.x as i32, geo.y as i32).into(),
++            (geo.width as i32, geo.height as i32).into(),
++        )
++        .to_logical(self.client_scale.load(Ordering::Acquire) as i32);
++        let surface = X11Surface::new(
++            Some(self),
++            window,
++            override_redirect,
++            Arc::downgrade(&self.conn),
++            self.atoms,
++            geometry,
++            self.dnd.xdnd_active.clone(),
++        );
++        surface.update_properties()?;
++        self.windows.push(surface.clone());
++        Ok(surface)
++    }
++
++    /// Takes the records of `window` out of the books: its window is gone,
++    /// or left the root for a window of its client's, without a
++    /// DestroyNotify the WM would see. A frame still standing is destroyed
++    /// and the window leaves the client lists. Returns the records, each
++    /// with whether it was mapped, for [`bury`].
++    fn forget_window_id(&mut self, window: X11Window) -> Result<Vec<(X11Surface, bool)>, ConnectionError> {
++        let mut gone = Vec::new();
++        while let Some(pos) = self.windows.iter().position(|s| s.window_id() == window) {
++            gone.push(self.windows.remove(pos));
++        }
++        if gone.is_empty() {
++            return Ok(Vec::new());
++        }
++        if self.client_list.contains(&window) || self.client_list_stacking.contains(&window) {
++            self.client_list.retain(|w| *w != window);
++            self.client_list_stacking.retain(|w| *w != window);
++            let root = self.screen.root;
++            let wins = AtomEnum::WINDOW;
++            let list = self.atoms._NET_CLIENT_LIST;
++            self.conn.change_property32(PropMode::REPLACE, root, list, wins, &self.client_list)?;
++            let list = self.atoms._NET_CLIENT_LIST_STACKING;
++            let stacking = &self.client_list_stacking;
++            self.conn.change_property32(PropMode::REPLACE, root, list, wins, stacking)?;
++        }
++        let mut records = Vec::with_capacity(gone.len());
++        for surface in gone {
++            let mut state = surface.state.lock().unwrap();
++            let mapped = state.mapped_onto.is_some() || state.wl_surface.is_some();
++            if let Some(frame) = state.mapped_onto.take() {
++                self.conn.destroy_window(frame)?;
++            }
++            drop(state);
++            records.push((surface, mapped));
++        }
++        debug!(window, records = records.len(), "forgot an X11 window the WM saw no DestroyNotify for");
++        Ok(records)
++    }
++
+     /// Reports the active window on the root window (`_NET_ACTIVE_WINDOW`):
+     /// `None` while no X11 window is active (a Wayland window may be).
+     /// Only the compositor writes the property; written when it changes.
+@@ -1496,32 +1561,73 @@
+                 return Ok(());
+             }
+ 
+-            let geo = conn.get_geometry(n.window)?.reply()?;
+-            let geometry = Rectangle::<i32, Client>::new(
+-                (geo.x as i32, geo.y as i32).into(),
+-                (geo.width as i32, geo.height as i32).into(),
+-            )
+-            .to_logical(xwm.client_scale.load(Ordering::Acquire) as i32);
+-
+-            let surface = X11Surface::new(
+-                Some(xwm),
+-                n.window,
+-                n.override_redirect,
+-                Arc::downgrade(&conn),
+-                xwm.atoms,
+-                geometry,
+-                xwm.dnd.xdnd_active.clone(),
+-            );
+-            surface.update_properties()?;
+-            xwm.windows.push(surface.clone());
+-
++            // An X server never has two live windows with one id, so a
++            // record of this id is of a window that is gone, one whose
++            // DestroyNotify the WM never saw. It goes before the new record,
++            // or every lookup by id would find it in place of the new window.
+             drop(_guard);
++            let span = xwm.span.clone();
++            let guard = span.enter();
++            let stale = xwm.forget_window_id(n.window)?;
++            let surface = xwm.track_window(n.window, n.override_redirect)?;
++
++            drop(guard);
++            bury(state, xwm_id, stale);
+             if n.override_redirect {
+                 state.new_override_redirect_window(xwm_id, surface);
+             } else {
+                 state.new_window(xwm_id, surface);
+             }
+         }
++        // A client moves one of the root's children into a window of its
++        // own (Tk does it with every toplevel, into its wrapper; XEmbed
++        // with tray icons and plugs), or moves one back to the root. The WM
++        // hears of the root's children and its frames' only, so a window
++        // that left them would be destroyed out of its sight, and its record
++        // would stand for the next window that gets its id. A window that
++        // left goes from the books as if destroyed; one that came back is
++        // tracked as if created, as Weston's WM does.
++        Event::ReparentNotify(n) => {
++            if n.parent == xwm.screen.root {
++                let ours = n.window == *xwm.wm_window
++                    || n.window == *xwm.xsettings.window
++                    || xwm.clipboard.has_window(&n.window)
++                    || xwm.primary.has_window(&n.window)
++                    || xwm.dnd.has_window(&n.window)
++                    || xwm
++                        .windows
++                        .iter()
++                        .any(|s| s.window_id() == n.window || s.mapped_window_id() == Some(n.window));
++                if ours {
++                    // Known already: the WM's own reparent of a window it
++                    // unmapped (the event comes once from the frame and
++                    // once from the root).
++                    return Ok(());
++                }
++                xwm.conn.change_window_attributes(
++                    n.window,
++                    &ChangeWindowAttributesAux::new().event_mask(EventMask::PROPERTY_CHANGE),
++                )?;
++                drop(_guard);
++                let span = xwm.span.clone();
++                let guard = span.enter();
++                let surface = xwm.track_window(n.window, n.override_redirect)?;
++                drop(guard);
++                if n.override_redirect {
++                    state.new_override_redirect_window(xwm_id, surface);
++                } else {
++                    state.new_window(xwm_id, surface);
++                }
++            } else if !xwm.windows.iter().any(|s| s.mapped_window_id() == Some(n.parent)) {
++                // Not into one of the WM's frames: out of its sight.
++                drop(_guard);
++                let span = xwm.span.clone();
++                let guard = span.enter();
++                let gone = xwm.forget_window_id(n.window)?;
++                drop(guard);
++                bury(state, xwm_id, gone);
++            }
++        }
+         Event::MapRequest(r) => {
+             if let Some(surface) = xwm.windows.iter().find(|x| x.window_id() == r.window).cloned() {
+                 if surface.state.lock().unwrap().mapped_onto.is_none() {
+@@ -2701,6 +2807,24 @@
+     Ok(())
+ }
+ 
++/// Tells the handler of the records [`X11Wm::forget_window_id`] took out:
++/// a mapped one is unmapped first, while it is alive (a compositor finds
++/// its window by an `X11Surface`, and a dead one equals none), then each is
++/// marked dead and destroyed, as at DestroyNotify.
++fn bury<D: XwmHandler>(state: &mut D, xwm_id: XwmId, records: Vec<(X11Surface, bool)>) {
++    for (surface, mapped) in records {
++        if mapped {
++            state.unmapped_window(xwm_id, surface.clone());
++        }
++        {
++            let mut s = surface.state.lock().unwrap();
++            s.alive = false;
++            s.wl_surface = None;
++        }
++        state.destroyed_window(xwm_id, surface);
++    }
++}
++
+ fn send_configure_notify(
+     conn: &RustConnection,
+     win: &X11Window,

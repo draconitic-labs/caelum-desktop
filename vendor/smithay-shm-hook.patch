@@ -1,0 +1,15 @@
+Upstream Smithay 39ee351a, "shm: Fix destruction hook removal logic".
+
+diff --git a/src/wayland/shm/mod.rs b/src/wayland/shm/mod.rs
+index 21476584..37850141 100644
+--- a/src/wayland/shm/mod.rs
++++ b/src/wayland/shm/mod.rs
+@@ -493,7 +493,7 @@ impl ShmBufferUserData {
+ 
+     pub(crate) fn remove_destruction_hook(&self, hook_id: HookId) {
+         let mut guard = self.destruction_hooks.lock().unwrap();
+-        if let Some(id) = guard.iter().position(|hook| hook.id != hook_id) {
++        if let Some(id) = guard.iter().position(|hook| hook.id == hook_id) {
+             guard.remove(id);
+         }
+     }

@@ -1,0 +1,14 @@
+[Unit]
+Description=Caelum portal backend (Screenshot, ScreenCast)
+PartOf=graphical-session.target
+After=graphical-session.target
+# Started by D-Bus activation when xdg-desktop-portal needs it; only in a
+# Caelum session (caelum-portals.conf routes nothing to it elsewhere).
+ConditionEnvironment=XDG_SESSION_DESKTOP=caelum
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.impl.portal.desktop.caelum
+ExecStart=@BINDIR@/caelum-portal
+Slice=session.slice
+Restart=no

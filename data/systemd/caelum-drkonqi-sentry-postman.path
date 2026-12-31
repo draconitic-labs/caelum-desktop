@@ -1,0 +1,16 @@
+[Unit]
+Description=Submitting pending crash events (file monitor)
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+# DrKonqi 6.8.4's drkonqi-sentry-postman.path: DrKonqi leaves the reports
+# it sends to KDE's Sentry in this directory, and the postman sends them.
+# Without its After=default.target: a path unit is ordered before
+# paths.target, which comes before every service, the session's among them,
+# so ordering it after the session makes an ordering cycle.
+PartOf=caelum-session.target
+ConditionEnvironment=XDG_SESSION_DESKTOP=caelum
+
+[Path]
+PathExistsGlob=%C/drkonqi/sentry-envelopes/*
+MakeDirectory=true
+TriggerLimitIntervalSec=30 minutes
+TriggerLimitBurst=4

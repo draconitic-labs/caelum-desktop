@@ -1,0 +1,35 @@
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -1700,6 +1700,10 @@
+                         .reply_unchecked()?;
+                     let states = initial.as_ref().and_then(|r| r.value32());
+                     surface.set_initial_skip_states(states.into_iter().flatten());
++                    // `_NET_WM_STATE_MODAL` is the client's to set (EWMH),
++                    // before mapping: a modal dialog (`X11Surface::is_popup`).
++                    let modal = initial.as_ref().and_then(|r| r.value32());
++                    surface.set_initial_modal(modal.into_iter().flatten());
+ 
+                     // Its focus changes (`XwmHandler::focus_in`).
+                     conn.change_window_attributes(
+--- a/src/xwayland/xwm/surface.rs
++++ b/src/xwayland/xwm/surface.rs
+@@ -757,6 +757,19 @@
+         ]
+     }
+ 
++    /// Takes `_NET_WM_STATE_MODAL` from `states`, the `_NET_WM_STATE` the
++    /// client set before mapping the window (replacing an earlier map's).
++    pub(super) fn set_initial_modal(&self, mut states: impl Iterator<Item = Atom>) {
++        let modal = self.atoms._NET_WM_STATE_MODAL;
++        let on = states.any(|a| a == modal);
++        let mut state = self.state.lock().unwrap();
++        if on {
++            state.net_state.insert(modal);
++        } else {
++            state.net_state.remove(&modal);
++        }
++    }
++
+     /// Takes the skip states among `states`, the `_NET_WM_STATE` the client
+     /// set before mapping the window (replacing those of an earlier map),
+     /// and keeps the other states it asked for as [`RequestedStates`].

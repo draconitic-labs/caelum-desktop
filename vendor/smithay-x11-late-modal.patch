@@ -1,0 +1,88 @@
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -137,7 +137,7 @@ use x11rb::{
+             FontWrapper, GcontextWrapper, ImageFormat, PixmapWrapper, PropMode, Property, QueryExtensionReply,
+             Screen, StackMode, Visualid, WindowClass, CONFIGURE_NOTIFY_EVENT,
+         },
+-        Event,
++        ErrorKind, Event,
+     },
+     rust_connection::{ConnectionError, DefaultStream, RustConnection},
+     wrapper::ConnectionExt as _,
+@@ -412,6 +412,12 @@ pub trait XwmHandler {
+     fn skip_state_changed(&mut self, xwm: XwmId, window: X11Surface) {
+         let _ = (xwm, window);
+     }
++    /// The mapped window became modal, or no longer is
++    /// ([`X11Surface::is_popup`]), by a `_NET_WM_STATE` request, which the WM
++    /// has applied. Ignored by default.
++    fn modal_state_changed(&mut self, xwm: XwmId, window: X11Surface) {
++        let _ = (xwm, window);
++    }
+     /// Window asks to be activated (`_NET_ACTIVE_WINDOW`). `source` is the
+     /// EWMH source indication (1: an application, 2: a pager or other
+     /// tool, 0: a client older than the indication); `timestamp` is the
+@@ -945,7 +951,17 @@ impl X11Wm {
+         handle.insert_source(source, move |event, _, data| match event {
+             calloop::channel::Event::Msg(event) => {
+                 if let Err(err) = handle_event(&event_handle, &dh, data, id, event) {
+-                    warn!(id = id.0, err = ?err, "Failed to handle X11 event");
++                    // Its window is gone by now: its DestroyNotify is on the way.
++                    let gone = matches!(
++                        err.downcast_ref(),
++                        Some(ReplyError::X11Error(e))
++                            if matches!(e.error_kind, ErrorKind::Window | ErrorKind::Drawable)
++                    );
++                    if gone {
++                        debug!(id = id.0, err = ?err, "X11 event of a window that is gone");
++                    } else {
++                        warn!(id = id.0, err = ?err, "Failed to handle X11 event");
++                    }
+                 }
+             }
+             calloop::channel::Event::Closed => {
+@@ -2591,6 +2607,10 @@ where
+                         let skipped = surface
+                             .change_skip_states(data[0], &data[1..=2])?
+                             .then(|| surface.clone());
++                        // So is modality.
++                        let modal = surface
++                            .change_modal(data[0], &data[1..=2])?
++                            .then(|| surface.clone());
+                         // Keep above, keep below and demands attention are
+                         // the WM's to grant (rules may refuse them, as in
+                         // KWin's `WinInfo::changeState`): asked for here,
+@@ -2671,6 +2691,9 @@ where
+                         if let Some(surface) = skipped {
+                             state.skip_state_changed(xwm_id, surface);
+                         }
++                        if let Some(surface) = modal {
++                            state.modal_state_changed(xwm_id, surface);
++                        }
+                         if let Some(surface) = kept {
+                             if let Some(on) = above {
+                                 state.keep_above_request(xwm_id, surface.clone(), on);
+--- a/src/xwayland/xwm/surface.rs
++++ b/src/xwayland/xwm/surface.rs
+@@ -832,6 +832,21 @@ impl X11Surface {
+         Ok(true)
+     }
+ 
++    /// Applies a `_NET_WM_STATE` request (`action` 0 removes, 1 adds,
++    /// 2 toggles) to `_NET_WM_STATE_MODAL`, if it is among `atoms`; true if
++    /// that changed.
++    pub(super) fn change_modal(&self, action: u32, atoms: &[Atom]) -> Result<bool, ConnectionError> {
++        let modal = self.atoms._NET_WM_STATE_MODAL;
++        match self.requested_state(action, atoms, modal) {
++            Some(on) if on != self.has_net_state(modal) => {
++                let (added, removed): (&[Atom], &[Atom]) = if on { (&[modal], &[]) } else { (&[], &[modal]) };
++                self.change_net_state(added, removed)?;
++                Ok(true)
++            }
++            _ => Ok(false),
++        }
++    }
++
+     /// Returns true if the window is client-side decorated
+     pub fn is_decorated(&self) -> bool {
+         let state = self.state.lock().unwrap();

@@ -1,0 +1,37 @@
+name = "Embers"
+description = "Sparks rise from a fire below the screen through drifting smoke. They shift when you change desktops."
+author = "Caelum"
+fps = 30
+period = 4096
+budget_ms = 1.0
+common = "common.glsl"
+
+# Glow and bokeh: large soft points at a quarter of the resolution, added
+# (a bloom for the price of a few thousand quads).
+[[pass]]
+name = "glow"
+shader = "glow.frag"
+scale = 0.25
+format = "rgba16f"
+blend = "add"
+clear = [0.0, 0.0, 0.0, 0.0]
+draw = { vertex = "glow.vert", primitive = "points", vertices = 4000 }
+
+# Streaks: each ember as a line from where it was a moment ago to where it
+# is, sharp, at full resolution.
+[[pass]]
+name = "streaks"
+shader = "streaks.frag"
+format = "rgba16f"
+blend = "add"
+clear = [0.0, 0.0, 0.0, 0.0]
+draw = { vertex = "streaks.vert", primitive = "lines", vertices = 8000 }
+
+[[pass]]
+name = "image"
+shader = "image.frag"
+channels = ["glow", "streaks", "noise"]
+
+[params]
+speed = { default = 1.0, min = 0.25, max = 3.0, description = "how fast the embers rise" }
+heat = { default = 1.0, min = 0.2, max = 3.0, description = "brightness of the fire" }

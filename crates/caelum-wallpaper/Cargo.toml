@@ -1,0 +1,39 @@
+[package]
+name = "caelum-wallpaper"
+description = "Caelum's wallpaper engine: GLSL wallpaper packages rendered on the GPU into dmabufs the compositor shows without a copy, and the headless tools for writing them"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "caelum-wallpaper"
+path = "src/main.rs"
+
+[dependencies]
+caelum-config.workspace = true
+caelum-ipc.workspace = true
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+# `select` edits `[desktop.wallpaper]` in place, keeping the rest of the
+# config file (the shell and the compositor save the same way).
+toml_edit = "0.25"
+# EGL on a GBM device of a render node, the GLES bindings, the GBM
+# allocator and dmabufs: already in the tree for caelum-comp (same version;
+# a subset of its features, so a workspace build compiles Smithay once).
+smithay = { version = "0.7.0", default-features = false, features = ["renderer_gl", "backend_gbm"] }
+# The live wallpaper's Wayland connection (pure-Rust backend) and the
+# protocols it speaks: layer-shell, linux-dmabuf, viewporter,
+# presentation-time, commit-timing. All already in the lockfile.
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+# Assets and output frames: PNG both ways, JPEG in (both in the tree).
+png = "0.18"
+zune-jpeg = "0.5"
+
+[lints]
+workspace = true

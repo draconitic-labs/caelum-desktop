@@ -1,0 +1,121 @@
+--- a/src/backend/renderer/gles/mod.rs
++++ b/src/backend/renderer/gles/mod.rs
+@@ -2709,11 +2709,7 @@ impl GlesFrame<'_, '_> {
+             if !tex.0.is_external { tex.0.format } else { None },
+             tex.0.has_alpha,
+         );
+-        let program = if self.renderer.debug_flags.is_empty() {
+-            &program_variant.normal
+-        } else {
+-            &program_variant.debug
+-        };
++        let program = &program_variant.normal;
+ 
+         // render
+         let gl = &self.renderer.gl;
+@@ -2745,15 +2741,6 @@ impl GlesFrame<'_, '_> {
+             gl.UniformMatrix3fv(program.uniform_tex_matrix, 1, ffi::FALSE, tex_matrix.as_ptr());
+             gl.Uniform1f(program.uniform_alpha, alpha);
+ 
+-            if !self.renderer.debug_flags.is_empty() {
+-                let tint = if self.renderer.debug_flags.contains(DebugFlags::TINT) {
+-                    1.0f32
+-                } else {
+-                    0.0f32
+-                };
+-                gl.Uniform1f(program_variant.uniform_tint, tint);
+-            }
+-
+             for uniform in additional_uniforms {
+                 let desc = program
+                     .additional_uniforms
+--- a/src/backend/renderer/gles/shaders/implicit/mod.rs
++++ b/src/backend/renderer/gles/shaders/implicit/mod.rs
+@@ -22,10 +22,6 @@ pub(in super::super) struct GlesTexProgramInternal {
+ #[derive(Debug)]
+ pub(in super::super) struct GlesTexProgramVariant {
+     pub(in super::super) normal: GlesTexProgramInternal,
+-    pub(in super::super) debug: GlesTexProgramInternal,
+-
+-    // debug flags
+-    pub(in super::super) uniform_tint: ffi::types::GLint,
+ }
+ 
+ /// Gles texture shader
+@@ -68,9 +64,6 @@ impl Drop for GlesTexProgramInner {
+             let _ = self
+                 .destruction_callback_sender
+                 .send(CleanupResource::Program(variant.normal.program));
+-            let _ = self
+-                .destruction_callback_sender
+-                .send(CleanupResource::Program(variant.debug.program));
+         }
+     }
+ }
+--- a/src/backend/renderer/gles/shaders/mod.rs
++++ b/src/backend/renderer/gles/shaders/mod.rs
+@@ -128,19 +128,7 @@ pub(super) unsafe fn texture_program(
+                 shader
+             }),
+         );
+-        let debug_shader = src.replace(
+-            "//_DEFINES_",
+-            &defines
+-                .iter()
+-                .chain(&[shaders::DEBUG_FLAGS])
+-                .fold(String::new(), |mut shader, define| {
+-                    let _ = writeln!(shader, "#define {}", define);
+-                    shader
+-                }),
+-        );
+-
+         let program = unsafe { link_program(gl, shaders::VERTEX_SHADER, &shader)? };
+-        let debug_program = unsafe { link_program(gl, shaders::VERTEX_SHADER, debug_shader.as_ref())? };
+ 
+         let vert = c"vert";
+         let vert_position = c"vert_position";
+@@ -148,7 +136,6 @@ pub(super) unsafe fn texture_program(
+         let matrix = c"matrix";
+         let tex_matrix = c"tex_matrix";
+         let alpha = c"alpha";
+-        let tint = c"tint";
+ 
+         Ok(GlesTexProgramVariant {
+             normal: GlesTexProgramInternal {
+@@ -177,36 +164,6 @@ pub(super) unsafe fn texture_program(
+                     })
+                     .collect(),
+             },
+-            debug: GlesTexProgramInternal {
+-                program: debug_program,
+-                uniform_tex: gl.GetUniformLocation(debug_program, tex.as_ptr() as *const ffi::types::GLchar),
+-                uniform_matrix: gl
+-                    .GetUniformLocation(debug_program, matrix.as_ptr() as *const ffi::types::GLchar),
+-                uniform_tex_matrix: gl
+-                    .GetUniformLocation(debug_program, tex_matrix.as_ptr() as *const ffi::types::GLchar),
+-                uniform_alpha: gl
+-                    .GetUniformLocation(debug_program, alpha.as_ptr() as *const ffi::types::GLchar),
+-                attrib_vert: gl.GetAttribLocation(debug_program, vert.as_ptr() as *const ffi::types::GLchar),
+-                attrib_vert_position: gl
+-                    .GetAttribLocation(debug_program, vert_position.as_ptr() as *const ffi::types::GLchar),
+-                additional_uniforms: additional_uniforms
+-                    .iter()
+-                    .map(|uniform| {
+-                        let name = CString::new(uniform.name.as_bytes()).expect("Interior null in name");
+-                        let location =
+-                            gl.GetUniformLocation(debug_program, name.as_ptr() as *const ffi::types::GLchar);
+-                        (
+-                            uniform.name.clone().into_owned(),
+-                            UniformDesc {
+-                                location,
+-                                type_: uniform.type_,
+-                            },
+-                        )
+-                    })
+-                    .collect(),
+-            },
+-            // debug flags
+-            uniform_tint: gl.GetUniformLocation(debug_program, tint.as_ptr() as *const ffi::types::GLchar),
+         })
+     };
+ 

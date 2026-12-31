@@ -1,0 +1,175 @@
+diff --git a/src/xwayland/xwm/mod.rs b/src/xwayland/xwm/mod.rs
+index 5844d7e..933232a 100644
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -396,6 +396,11 @@ pub trait XwmHandler {
+     /// The window will be holding a grab on the mouse button provided.
+     fn move_request(&mut self, xwm: XwmId, window: X11Surface, button: u32);
+ 
++    /// Window has responded to a `_NET_WM_PING` request.
++    fn ping_acked(&mut self, xwm: XwmId, window: X11Surface, timestamp: u32) {
++        let _ = (xwm, window, timestamp);
++    }
++
+     /// Window requests access to the given selection.
+     fn allow_selection_access(&mut self, xwm: XwmId, selection: SelectionTarget) -> bool {
+         let _ = (xwm, selection);
+@@ -688,6 +693,7 @@ impl X11Wm {
+                 atoms._NET_WM_MOVERESIZE,
+                 atoms._NET_CLIENT_LIST,
+                 atoms._NET_CLIENT_LIST_STACKING,
++                atoms._NET_WM_PING,
+             ],
+         )?;
+         conn.change_property32(
+@@ -2123,6 +2129,47 @@ where
+                         }
+                     }
+                 }
++                x if x == xwm.atoms.WM_PROTOCOLS => {
++                    let data = msg.data.as_data32();
++
++                    match data[0] {
++                        x if x == xwm.atoms._NET_WM_PING => {
++                            let timestamp = data[1];
++                            // Some older clients will not faithfully copy the data back to us, and
++                            // will only set the timestamp, so `data[2]` may be zero or unreliable.
++                            let window_id = data[2];
++
++                            let surface = (window_id != x11rb::NONE)
++                                .then(|| xwm.windows.iter().find(|x| x.window_id() == window_id))
++                                .flatten()
++                                .filter(|surface| {
++                                    surface.state.lock().unwrap().pending_ping_timestamp == Some(timestamp)
++                                })
++                                .or_else(|| {
++                                    xwm.windows.iter().find(|x| {
++                                        x.state.lock().unwrap().pending_ping_timestamp == Some(timestamp)
++                                    })
++                                })
++                                .cloned();
++
++                            if let Some(surface) = surface {
++                                surface.state.lock().unwrap().pending_ping_timestamp = None;
++                                drop(_guard);
++                                state.ping_acked(xwm_id, surface.clone(), timestamp);
++                            }
++                        }
++
++                        _ => {
++                            debug!(
++                                "Unhandled WM_PROTOCOLS client msg of type {:?}",
++                                String::from_utf8(
++                                    conn.get_atom_name(data[0])?.reply_unchecked()?.unwrap().name
++                                )
++                                .ok()
++                            )
++                        }
++                    }
++                }
+                 x if x == xwm.atoms.WM_CHANGE_STATE => {
+                     let data = msg.data.as_data32();
+                     if let Some(surface) = xwm.windows.iter().find(|x| x.window_id() == msg.window).cloned() {
+diff --git a/src/xwayland/xwm/surface.rs b/src/xwayland/xwm/surface.rs
+index e5b5c68..e8d3aae 100644
+--- a/src/xwayland/xwm/surface.rs
++++ b/src/xwayland/xwm/surface.rs
+@@ -62,6 +62,23 @@ pub struct X11Surface {
+     user_data: Arc<UserDataMap>,
+ }
+ 
++/// Possible errors when calling [X11Surface::send_ping]
++#[derive(Debug, thiserror::Error)]
++pub enum PingError {
++    /// Not supported
++    #[error("Ping protocol is not supported for this window")]
++    NotSupported,
++    /// Invalid timestamp (must not be `0`/`CURRENT_TIME`)
++    #[error("Invalid timestamp provided")]
++    InvalidTimestamp,
++    /// Another ping is already in flight.
++    #[error("Ping with timestamp {0} is still in flight")]
++    PingAlreadyPending(u32),
++    /// Error on the underlying X11 Connection
++    #[error(transparent)]
++    Connection(#[from] ConnectionError),
++}
++
+ const MWM_HINTS_FLAGS_FIELD: usize = 0;
+ const MWM_HINTS_DECORATIONS_FIELD: usize = 2;
+ const MWM_HINTS_DECORATIONS: u32 = 1 << 1;
+@@ -90,6 +107,7 @@ pub(crate) struct SharedSurfaceState {
+     net_state: HashSet<Atom>,
+     motif_hints: Vec<u32>,
+     window_type: Vec<Atom>,
++    pub(super) pending_ping_timestamp: Option<u32>,
+ }
+ 
+ pub(super) type Protocols = Vec<WMProtocol>;
+@@ -98,6 +116,7 @@ pub(super) type Protocols = Vec<WMProtocol>;
+ pub(super) enum WMProtocol {
+     TakeFocus,
+     DeleteWindow,
++    NetWmPing,
+ }
+ 
+ /// https://x.org/releases/X11R7.6/doc/xorg-docs/specs/ICCCM/icccm.html#input_focus
+@@ -206,6 +225,7 @@ impl X11Surface {
+                 net_state: HashSet::new(),
+                 motif_hints: vec![0; 5],
+                 window_type: Vec::new(),
++                pending_ping_timestamp: None,
+             })),
+             xdnd_active,
+             user_data: Arc::new(UserDataMap::new()),
+@@ -809,6 +829,7 @@ impl X11Surface {
+             .filter_map(|atom| match atom {
+                 x if x == self.atoms.WM_TAKE_FOCUS => Some(WMProtocol::TakeFocus),
+                 x if x == self.atoms.WM_DELETE_WINDOW => Some(WMProtocol::DeleteWindow),
++                x if x == self.atoms._NET_WM_PING => Some(WMProtocol::NetWmPing),
+                 _ => None,
+             })
+             .collect::<Vec<_>>();
+@@ -925,6 +946,42 @@ impl X11Surface {
+         &self.user_data
+     }
+ 
++    /// Sends a `_NET_WM_PING` message to the window.
++    ///
++    /// The passed `timestamp` must be unique, as older clients may only send the timestamp in the
++    /// ping reply for use in matching the reply to the correct window.  In particular, do not pass
++    /// `x11rb::CURRENT_TIME`.
++    ///
++    /// You can implement the
++    /// [`XwmHandler::ping_acked()`](crate::xwayland::xwm::XwmHandler::ping_acked) trait item in
++    /// order to be notified when the client responds.
++    pub fn send_ping(&self, timestamp: u32) -> Result<(), PingError> {
++        if timestamp == x11rb::CURRENT_TIME {
++            Err(PingError::InvalidTimestamp)
++        } else {
++            let mut state = self.state.lock().unwrap();
++            if let Some(timestamp) = &state.pending_ping_timestamp {
++                Err(PingError::PingAlreadyPending(*timestamp))
++            } else {
++                let conn = self.conn.upgrade().ok_or(ConnectionError::UnknownError)?;
++                if state.protocols.contains(&WMProtocol::NetWmPing) && timestamp != x11rb::CURRENT_TIME {
++                    let event = ClientMessageEvent::new(
++                        32,
++                        self.window,
++                        self.atoms.WM_PROTOCOLS,
++                        [self.atoms._NET_WM_PING, timestamp, self.window, 0, 0],
++                    );
++                    conn.send_event(false, self.window, EventMask::NO_EVENT, event)?;
++                    conn.flush()?;
++                    state.pending_ping_timestamp = Some(timestamp);
++                    Ok(())
++                } else {
++                    Err(PingError::NotSupported)
++                }
++            }
++        }
++    }
++
+     /// Send a close request to this window.
+     ///
+     /// Will outright destroy windows that don't support the `NET_DELETE_WINDOW` protocol.

@@ -1,0 +1,15 @@
+--- a/src/backend/renderer/utils/wayland.rs
++++ b/src/backend/renderer/utils/wayland.rs
+@@ -154,7 +154,11 @@ impl RendererSurfaceState {
+         let new_buffer = matches!(attrs.buffer, Some(BufferAssignment::NewBuffer(_)));
+         match attrs.buffer.take() {
+             Some(BufferAssignment::NewBuffer(buffer)) => {
+-                self.buffer_dimensions = buffer_dimensions(&buffer);
++                let before = std::mem::replace(&mut self.buffer_dimensions, buffer_dimensions(&buffer));
++                if before != self.buffer_dimensions {
++                    // What the last buffers damaged is not in this one's pixels.
++                    self.damage.reset();
++                }
+                 if self.buffer_dimensions.is_none() {
+                     // This results in us rendering nothing (can happen e.g. for failed egl-buffer-calls),
+                     // but it is better than crashing the compositor for a bad buffer

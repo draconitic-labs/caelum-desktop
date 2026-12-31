@@ -1,0 +1,143 @@
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -210,6 +210,9 @@
+             _NET_WM_STATE_HIDDEN,
+             _NET_WM_STATE_FULLSCREEN,
+             _NET_WM_STATE_FOCUSED,
++            _NET_WM_STATE_SKIP_TASKBAR,
++            _NET_WM_STATE_SKIP_PAGER,
++            _KDE_NET_WM_STATE_SKIP_SWITCHER,
+             _NET_SUPPORTING_WM_CHECK,
+             _XSETTINGS_SETTINGS,
+ 
+@@ -376,6 +379,13 @@
+     fn maximize_axes_request(&mut self, xwm: XwmId, window: X11Surface, horizontal: bool, vertical: bool) {
+         let _ = (xwm, window, horizontal, vertical);
+     }
++    /// The window changed one of its skip states with a `_NET_WM_STATE`
++    /// request, which the WM has applied: read them with
++    /// [`X11Surface::is_skip_taskbar`], [`X11Surface::is_skip_pager`] and
++    /// [`X11Surface::is_skip_switcher`]. Ignored by default.
++    fn skip_state_changed(&mut self, xwm: XwmId, window: X11Surface) {
++        let _ = (xwm, window);
++    }
+     /// Window requests to be fullscreened.
+     fn fullscreen_request(&mut self, xwm: XwmId, window: X11Surface) {
+         let _ = (xwm, window);
+@@ -696,6 +706,9 @@
+                 atoms._NET_WM_STATE_FULLSCREEN,
+                 atoms._NET_WM_STATE_MODAL,
+                 atoms._NET_WM_STATE_FOCUSED,
++                atoms._NET_WM_STATE_SKIP_TASKBAR,
++                atoms._NET_WM_STATE_SKIP_PAGER,
++                atoms._KDE_NET_WM_STATE_SKIP_SWITCHER,
+                 atoms._NET_ACTIVE_WINDOW,
+                 atoms._NET_WM_MOVERESIZE,
+                 atoms._NET_CLIENT_LIST,
+@@ -1346,6 +1359,15 @@
+                     // to prevent `set_mapped` and `configure` from failing.
+                     surface.state.lock().unwrap().override_redirect = false;
+ 
++                    // The skip states a client sets on its window before
++                    // mapping it (EWMH: the WM reads `_NET_WM_STATE` then).
++                    // The other states stay the WM's to grant.
++                    let initial = conn
++                        .get_property(false, win, xwm.atoms._NET_WM_STATE, AtomEnum::ATOM, 0, 1024)?
++                        .reply_unchecked()?;
++                    let states = initial.as_ref().and_then(|r| r.value32());
++                    surface.set_initial_skip_states(states.into_iter().flatten());
++
+                     drop(_guard);
+                     state.map_window_request(xwm_id, surface);
+                 }
+@@ -2207,6 +2229,13 @@
+                     );
+                     if let Some(surface) = xwm.windows.iter().find(|x| x.window_id() == msg.window).cloned() {
+                         drop(_guard);
++                        // The skip states are the client's own hints (KWin
++                        // applies them as asked, also beside a maximize or
++                        // fullscreen atom): the WM updates them and, after
++                        // the other atom's request, tells the compositor.
++                        let skipped = surface
++                            .change_skip_states(data[0], &data[1..=2])?
++                            .then(|| surface.clone());
+                         match &data[1..=2] {
+                             &[x, y]
+                                 if (x == xwm.atoms._NET_WM_STATE_MAXIMIZED_HORZ
+@@ -2274,6 +2303,9 @@
+                             }
+                             _ => {}
+                         }
++                        if let Some(surface) = skipped {
++                            state.skip_state_changed(xwm_id, surface);
++                        }
+                     }
+                 }
+                 x if x == xwm.atoms._NET_WM_MOVERESIZE => {
+--- a/src/xwayland/xwm/surface.rs
++++ b/src/xwayland/xwm/surface.rs
+@@ -526,6 +526,64 @@
+             .contains(&self.atoms._NET_WM_STATE_FOCUSED)
+     }
+ 
++    /// Returns if the window asks to be left out of taskbars
++    /// (`_NET_WM_STATE_SKIP_TASKBAR`)
++    pub fn is_skip_taskbar(&self) -> bool {
++        self.has_net_state(self.atoms._NET_WM_STATE_SKIP_TASKBAR)
++    }
++
++    /// Returns if the window asks to be left out of pagers
++    /// (`_NET_WM_STATE_SKIP_PAGER`)
++    pub fn is_skip_pager(&self) -> bool {
++        self.has_net_state(self.atoms._NET_WM_STATE_SKIP_PAGER)
++    }
++
++    /// Returns if the window asks to be left out of window switchers
++    /// (KDE's `_KDE_NET_WM_STATE_SKIP_SWITCHER`)
++    pub fn is_skip_switcher(&self) -> bool {
++        self.has_net_state(self.atoms._KDE_NET_WM_STATE_SKIP_SWITCHER)
++    }
++
++    fn has_net_state(&self, atom: Atom) -> bool {
++        self.state.lock().unwrap().net_state.contains(&atom)
++    }
++
++    fn skip_atoms(&self) -> [Atom; 3] {
++        [
++            self.atoms._NET_WM_STATE_SKIP_TASKBAR,
++            self.atoms._NET_WM_STATE_SKIP_PAGER,
++            self.atoms._KDE_NET_WM_STATE_SKIP_SWITCHER,
++        ]
++    }
++
++    /// Takes the skip states among `states`, the `_NET_WM_STATE` the client
++    /// set before mapping the window (replacing those of an earlier map).
++    pub(super) fn set_initial_skip_states(&self, states: impl Iterator<Item = Atom>) {
++        let skips = self.skip_atoms();
++        let mut state = self.state.lock().unwrap();
++        state.net_state.retain(|a| !skips.contains(a));
++        state.net_state.extend(states.filter(|a| skips.contains(a)));
++    }
++
++    /// Applies a `_NET_WM_STATE` request (`action` 0 removes, 1 adds,
++    /// 2 toggles) to the skip states among `atoms`; true if one changed.
++    pub(super) fn change_skip_states(&self, action: u32, atoms: &[Atom]) -> Result<bool, ConnectionError> {
++        let skips = self.skip_atoms();
++        let (mut added, mut removed) = (Vec::new(), Vec::new());
++        for &atom in atoms.iter().filter(|a| skips.contains(a)) {
++            match (action, self.has_net_state(atom)) {
++                (1 | 2, false) => added.push(atom),
++                (0 | 2, true) => removed.push(atom),
++                _ => {}
++            }
++        }
++        if added.is_empty() && removed.is_empty() {
++            return Ok(false);
++        }
++        self.change_net_state(&added, &removed)?;
++        Ok(true)
++    }
++
+     /// Returns true if the window is client-side decorated
+     pub fn is_decorated(&self) -> bool {
+         let state = self.state.lock().unwrap();

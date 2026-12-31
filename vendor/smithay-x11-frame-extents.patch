@@ -1,0 +1,168 @@
+--- a/src/desktop/wayland/window.rs
++++ b/src/desktop/wayland/window.rs
+@@ -151,9 +151,22 @@
+     }
+ 
+     /// Returns the geometry of this window.
++    ///
++    /// An X11 window's is its bounds less its client-side shadows
++    /// (`_GTK_FRAME_EXTENTS`), as xdg-shell's window geometry is.
+     pub fn geometry(&self) -> Rectangle<i32, Logical> {
+         let bbox = self.bbox();
+ 
++        #[cfg(feature = "xwayland")]
++        if let WindowSurface::X11(s) = &self.0.surface {
++            let [left, right, top, bottom] = s.gtk_frame_extents();
++            let size = crate::utils::Size::from((bbox.size.w - left - right, bbox.size.h - top - bottom));
++            if size.w > 0 && size.h > 0 {
++                return Rectangle::new((left, top).into(), size);
++            }
++            return bbox;
++        }
++
+         if let Some(surface) = self.wl_surface() {
+             // It's the set geometry clamped to the bounding box with the full bounding box as the fallback.
+             with_states(&surface, |states| {
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -206,8 +206,10 @@
+             _NET_WM_WINDOW_OPACITY,
+             _NET_WM_USER_TIME,
+             _NET_WM_USER_TIME_WINDOW,
++            _GTK_FRAME_EXTENTS,
+ 
+             // server -> client
++            _NET_FRAME_EXTENTS,
+             WM_S0,
+             WM_STATE,
+             _NET_WM_CM_S0,
+@@ -835,6 +837,10 @@
+                 atoms._NET_WM_WINDOW_TYPE_NOTIFICATION,
+                 atoms._NET_WM_STRUT,
+                 atoms._NET_WM_STRUT_PARTIAL,
++                // GTK 3 draws its windows' shadows on X11 only when
++                // these are listed.
++                atoms._GTK_FRAME_EXTENTS,
++                atoms._NET_FRAME_EXTENTS,
+             ],
+         )?;
+         conn.change_property32(
+--- a/src/xwayland/xwm/surface.rs
++++ b/src/xwayland/xwm/surface.rs
+@@ -120,6 +120,10 @@
+     strut: Option<[u32; 12]>,
+     // `_NET_WM_ICON`, a new list on every change
+     icons: Option<Arc<Vec<WmIcon>>>,
++    // `_GTK_FRAME_EXTENTS`: left, right, top, bottom
++    gtk_frame_extents: [u32; 4],
++    // `_NET_FRAME_EXTENTS` as last written
++    net_frame_extents: Option<[u32; 4]>,
+ }
+ 
+ /// One image of a window's `_NET_WM_ICON` (EWMH): `width` × `height`
+@@ -263,6 +267,8 @@
+     Strut,
+     /// `_NET_WM_ICON`
+     Icon,
++    /// `_GTK_FRAME_EXTENTS`
++    GtkFrameExtents,
+ }
+ 
+ impl X11Surface {
+@@ -317,6 +323,8 @@
+                 bounding_shape: None,
+                 strut: None,
+                 icons: None,
++                gtk_frame_extents: [0; 4],
++                net_frame_extents: None,
+             })),
+             xdnd_active,
+             user_data: Arc::new(UserDataMap::new()),
+@@ -1004,6 +1012,46 @@
+         Some(strut.map(|v| (v.min(i32::MAX as u32) as f64 / client_scale).round() as i32))
+     }
+ 
++    /// Returns the margins of the window's client-side shadows
++    /// (`_GTK_FRAME_EXTENTS`, GTK 3's): left, right, top, bottom, in
++    /// logical coordinates; zero without the property.
++    pub fn gtk_frame_extents(&self) -> [i32; 4] {
++        let client_scale = self
++            .client_scale
++            .as_ref()
++            .map(|s| s.load(Ordering::Acquire))
++            .unwrap_or(1.);
++        let extents = self.state.lock().unwrap().gtk_frame_extents;
++        extents.map(|v| (v.min(i32::MAX as u32) as f64 / client_scale).round() as i32)
++    }
++
++    /// Tells the client the size of the decoration the compositor draws
++    /// around it (`_NET_FRAME_EXTENTS`): left, right, top, bottom, in
++    /// logical coordinates. Written only when it changed.
++    pub fn set_frame_extents(&self, extents: [i32; 4]) -> Result<(), ConnectionError> {
++        let client_scale = self
++            .client_scale
++            .as_ref()
++            .map(|s| s.load(Ordering::Acquire))
++            .unwrap_or(1.);
++        let extents = extents.map(|v| (v.max(0) as f64 * client_scale).round() as u32);
++        let mut state = self.state.lock().unwrap();
++        if state.net_frame_extents == Some(extents) {
++            return Ok(());
++        }
++        let conn = self.conn.upgrade().ok_or(ConnectionError::UnknownError)?;
++        conn.change_property32(
++            PropMode::REPLACE,
++            self.window,
++            self.atoms._NET_FRAME_EXTENTS,
++            AtomEnum::CARDINAL,
++            &extents,
++        )?;
++        conn.flush()?;
++        state.net_frame_extents = Some(extents);
++        Ok(())
++    }
++
+     fn change_net_state(&self, added: &[Atom], removed: &[Atom]) -> Result<(), ConnectionError> {
+         let mut state = self.state.lock().unwrap();
+ 
+@@ -1114,6 +1162,7 @@
+         self.update_opacity()?;
+         self.update_strut()?;
+         self.update_icons()?;
++        self.update_gtk_frame_extents()?;
+         Ok(())
+     }
+ 
+@@ -1171,6 +1220,10 @@
+                 self.update_strut()?;
+                 Ok(Some(WmWindowProperty::Strut))
+             }
++            atom if atom == self.atoms._GTK_FRAME_EXTENTS => {
++                self.update_gtk_frame_extents()?;
++                Ok(Some(WmWindowProperty::GtkFrameExtents))
++            }
+ 
+             _ => Ok(None), // unknown
+         }
+@@ -1276,6 +1329,21 @@
+         Ok(())
+     }
+ 
++    fn update_gtk_frame_extents(&self) -> Result<(), ConnectionError> {
++        let conn = self.conn.upgrade().ok_or(ConnectionError::UnknownError)?;
++        let extents = match conn
++            .get_property(false, self.window, self.atoms._GTK_FRAME_EXTENTS, AtomEnum::CARDINAL, 0, 4)?
++            .reply_unchecked()
++        {
++            Ok(Some(reply)) => reply.value32().map(|v| v.collect::<Vec<u32>>()),
++            Ok(None) | Err(ConnectionError::ParseError(_)) => None,
++            Err(err) => return Err(err),
++        };
++        self.state.lock().unwrap().gtk_frame_extents =
++            extents.and_then(|v| v.get(..4)?.try_into().ok()).unwrap_or([0; 4]);
++        Ok(())
++    }
++
+     fn update_strut(&self) -> Result<(), ConnectionError> {
+         let conn = self.conn.upgrade().ok_or(ConnectionError::UnknownError)?;
+         let read = |atom: Atom| -> Result<Option<Vec<u32>>, ConnectionError> {

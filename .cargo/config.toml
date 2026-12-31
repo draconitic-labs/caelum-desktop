@@ -1,0 +1,7 @@
+# bindgen (used by the pipewire bindings in caelum-screencast) runs libclang,
+# which looks for its own headers (stddef.h, stdbool.h) next to the library.
+# Fedora's clang-libs package ships libclang without the clang driver, so
+# those headers sit only in the resource directory below. A directory that
+# does not exist is ignored, so this is harmless on other systems.
+[env]
+BINDGEN_EXTRA_CLANG_ARGS = "-I/usr/lib/clang/22/include"

@@ -1,0 +1,25 @@
+[package]
+name = "caelum-session"
+description = "Caelum's session manager: environment, compositor start, systemd and D-Bus activation, XDG autostart, logind lock and sleep"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "caelum-session"
+path = "src/main.rs"
+
+[dependencies]
+caelum-config.workspace = true
+zbus = { version = "5.19", default-features = false, features = ["async-io"] }
+async-io = "2.6"
+async-executor = "1.14"
+async-channel = "2"
+futures-lite = "2.6"
+rustix = { version = "1.1", features = ["fs", "process", "pipe", "event"] }
+libc = "0.2"
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "caelum-screencast"
+description = "The PipeWire producer the Caelum compositor uses to serve screen casts: zero-copy DMA-BUF streams with damage-limited updates"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+libc.workspace = true
+pipewire = { version = "0.10.1", features = ["v1_2_0"] }
+
+[lints]
+workspace = true

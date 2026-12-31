@@ -1,0 +1,457 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index dd360d6..a66adc1 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -167,6 +167,11 @@ xwayland = [
+ name = "smithay"
+ path = "src/lib.rs"
+ 
++# Caelum: a path dependency gets no `--cap-lints`, so keep this third-party
++# crate as quiet as it is from the registry.
++[lints.rust]
++warnings = "allow"
++
+ [[example]]
+ name = "buffer_test"
+ path = "examples/buffer_test.rs"
+diff --git a/src/backend/drm/compositor/mod.rs b/src/backend/drm/compositor/mod.rs
+index 9bb1895..06dd184 100644
+--- a/src/backend/drm/compositor/mod.rs
++++ b/src/backend/drm/compositor/mod.rs
+@@ -133,7 +133,7 @@ use std::{
+ };
+ 
+ use drm::{
+-    control::{connector, crtc, framebuffer, plane, Device as _, Mode, PlaneType},
++    control::{connector, crtc, framebuffer, plane, Device as _, Mode, PageFlipFlags, PlaneType},
+     Device, DriverCapability,
+ };
+ use drm_fourcc::{DrmFormat, DrmFourcc, DrmModifier};
+@@ -566,6 +566,9 @@ impl<B: Buffer, F: Framebuffer> Clone for PlaneState<B, F> {
+ #[derive(Debug)]
+ struct FrameState<B: Buffer, F: Framebuffer> {
+     planes: SmallVec<[(plane::Handle, PlaneState<B, F>); 10]>,
++    /// The driver refused an async page flip for this primary plane configuration;
++    /// carried to following frames while the primary plane stays compatible.
++    async_flip_failed: bool,
+ }
+ 
+ impl<B: Buffer, F: Framebuffer> FrameState<B, F> {
+@@ -642,7 +645,10 @@ impl<B: Buffer, F: Framebuffer> FrameState<B, F> {
+                 .map(|info| (info.handle, PlaneState::default())),
+         );
+ 
+-        FrameState { planes: tmp }
++        FrameState {
++            planes: tmp,
++            async_flip_failed: false,
++        }
+     }
+ }
+ 
+@@ -747,12 +753,12 @@ impl<B: Buffer, F: Framebuffer> FrameState<B, F> {
+         surface: &DrmSurface,
+         supports_fencing: bool,
+         allow_partial_update: bool,
+-        event: bool,
++        flags: PageFlipFlags,
+     ) -> Result<(), crate::backend::drm::error::Error> {
+         debug_assert!(!self.planes.iter().any(|(_, state)| state.needs_test));
+-        surface.page_flip(
++        surface.page_flip_with_flags(
+             self.build_planes(surface, supports_fencing, allow_partial_update),
+-            event,
++            flags,
+         )
+     }
+ 
+@@ -942,6 +948,8 @@ impl From<&PlaneInfo> for PlaneAssignment {
+ struct PendingFrame<A: Allocator, F: ExportFramebuffer<<A as Allocator>::Buffer>, U> {
+     frame: CompositorFrameState<A, F>,
+     user_data: U,
++    /// Flipped with `DRM_MODE_PAGE_FLIP_ASYNC`.
++    async_flip: bool,
+ }
+ 
+ impl<A, F, U> std::fmt::Debug for PendingFrame<A, F, U>
+@@ -956,6 +964,7 @@ where
+         f.debug_struct("PendingFrame")
+             .field("frame", &self.frame)
+             .field("user_data", &self.user_data)
++            .field("async_flip", &self.async_flip)
+             .finish()
+     }
+ }
+@@ -990,6 +999,8 @@ enum PreparedFrameKind {
+ struct PreparedFrame<A: Allocator, F: ExportFramebuffer<<A as Allocator>::Buffer>> {
+     frame: CompositorFrameState<A, F>,
+     kind: PreparedFrameKind,
++    /// Rendered with [`FrameFlags::ALLOW_ASYNC_PAGE_FLIP`].
++    allow_async: bool,
+ }
+ 
+ impl<A: Allocator, F: ExportFramebuffer<<A as Allocator>::Buffer>> PreparedFrame<A, F> {
+@@ -1012,6 +1023,7 @@ where
+         f.debug_struct("PreparedFrame")
+             .field("frame", &self.frame)
+             .field("kind", &self.kind)
++            .field("allow_async", &self.allow_async)
+             .finish()
+     }
+ }
+@@ -1032,6 +1044,17 @@ bitflags::bitflags! {
+         const ALLOW_CURSOR_PLANE_SCANOUT = 8;
+         /// Return `EmptyFrame`, if only the cursor plane would have been updated
+         const SKIP_CURSOR_ONLY_UPDATES = 16;
++        /// Allow the frame to be flipped without waiting for vblank (tearing,
++        /// `DRM_MODE_PAGE_FLIP_ASYNC`), if the driver supports it.
++        ///
++        /// Elements of such a frame go on the primary plane only (no cursor or overlay
++        /// planes). The flip is async only when nothing but the primary plane's buffer
++        /// changes and the plane's configuration (size, position, transform, alpha,
++        /// format) matches the previous frame; otherwise, or if the driver refuses it,
++        /// the frame flips at vblank as usual. A refusal is remembered until the
++        /// primary plane's configuration changes.
++        /// [`DrmCompositor::pending_frame_is_async`] tells how the frame was flipped.
++        const ALLOW_ASYNC_PAGE_FLIP = 32;
+         /// Allow to realize the frame by assigning elements on any plane
+         const ALLOW_SCANOUT = Self::ALLOW_PRIMARY_PLANE_SCANOUT.bits() | Self::ALLOW_OVERLAY_PLANE_SCANOUT.bits() | Self::ALLOW_CURSOR_PLANE_SCANOUT.bits();
+         /// Safe default set of flags
+@@ -1059,6 +1082,7 @@ where
+     primary_plane_element_id: Id,
+     primary_plane_damage_bag: DamageBag<i32, BufferCoords>,
+     supports_fencing: bool,
++    supports_async_page_flips: bool,
+     reset_pending: bool,
+     signaled_fence: Option<Arc<OwnedFd>>,
+ 
+@@ -1203,6 +1227,7 @@ where
+             && plane_has_property(&*surface, surface.plane(), "IN_FENCE_FD")?
+             && !(is_nvidia && nvidia_drm_version().unwrap_or((0, 0, 0)) < (560, 35, 3));
+ 
++        let surface_supports_async = surface.supports_async_page_flips();
+         for format in color_formats {
+             debug!("Testing color format: {}", format);
+             match Self::find_supported_format(
+@@ -1264,6 +1289,7 @@ where
+                         previous_element_states: IndexMap::new(),
+                         opaque_regions: Vec::new(),
+                         element_opaque_regions_workhouse: Vec::new(),
++                        supports_async_page_flips: surface_supports_async,
+                         supports_fencing,
+                         debug_flags: DebugFlags::empty(),
+                         span,
+@@ -1422,6 +1448,7 @@ where
+ 
+         let overlay_plane_element_ids = OverlayPlaneElementIds::from_planes(&planes);
+         let current_frame = FrameState::from_planes(surface.plane(), &planes);
++        let surface_supports_async = surface.supports_async_page_flips();
+ 
+         let drm_renderer = DrmCompositor {
+             primary_plane_element_id: Id::new(),
+@@ -1446,6 +1473,7 @@ where
+             previous_element_states: IndexMap::new(),
+             opaque_regions: Vec::new(),
+             element_opaque_regions_workhouse: Vec::new(),
++            supports_async_page_flips: surface_supports_async,
+             supports_fencing,
+             debug_flags: DebugFlags::empty(),
+             span,
+@@ -2392,6 +2420,7 @@ where
+                 PreparedFrameKind::Full
+             },
+             frame: next_frame_state,
++            allow_async: frame_flags.contains(FrameFlags::ALLOW_ASYNC_PAGE_FLIP),
+         };
+         let frame_reference: RenderFrameResult<'a, A::Buffer, F::Framebuffer, E> = RenderFrameResult {
+             is_empty: next_frame.is_empty(),
+@@ -2508,7 +2537,7 @@ where
+             self.pending_frame = None;
+         }
+ 
+-        self.handle_flip(prepared_frame, None, flip)
++        self.handle_flip(prepared_frame, None, flip, false)
+     }
+ 
+     /// Re-evaluates the current state of the crtc and forces calls to [`render_frame`](DrmCompositor::render_frame)
+@@ -2534,17 +2563,82 @@ where
+         } = self.queued_frame.take().unwrap();
+ 
+         let allow_partial_update = prepared_frame.kind == PreparedFrameKind::Partial;
++        let mut async_flip = false;
+         let flip = if self.surface.commit_pending() {
+             prepared_frame
+                 .frame
+                 .commit(&self.surface, self.supports_fencing, allow_partial_update, true)
+         } else {
+-            prepared_frame
+-                .frame
+-                .page_flip(&self.surface, self.supports_fencing, allow_partial_update, true)
++            let try_async = self.async_flip_possible(&mut prepared_frame, allow_partial_update);
++            let flags = if try_async {
++                PageFlipFlags::EVENT | PageFlipFlags::ASYNC
++            } else {
++                PageFlipFlags::EVENT
++            };
++            let flip = prepared_frame.frame.page_flip(
++                &self.surface,
++                self.supports_fencing,
++                allow_partial_update,
++                flags,
++            );
++            match flip {
++                Err(err) if try_async => {
++                    // Flip with vsync instead, at once. If that works, the refusal was about
++                    // the async flip: do not ask again for this primary plane configuration.
++                    let retry = prepared_frame.frame.page_flip(
++                        &self.surface,
++                        self.supports_fencing,
++                        allow_partial_update,
++                        PageFlipFlags::EVENT,
++                    );
++                    if retry.is_ok() {
++                        debug!(?err, "async page flip refused, flipped with vsync");
++                        prepared_frame.frame.async_flip_failed = true;
++                    }
++                    retry
++                }
++                flip => {
++                    async_flip = try_async && flip.is_ok();
++                    flip
++                }
++            }
+         };
+ 
+-        self.handle_flip(prepared_frame, Some(user_data), flip)
++        self.handle_flip(prepared_frame, Some(user_data), flip, async_flip)
++    }
++
++    /// Whether `prepared_frame` can be flipped async: it allows it, the driver supports it,
++    /// it is a partial update, no plane but the primary one is in use or changes, the primary plane's
++    /// configuration is compatible with the frame on screen (or about to be), and the driver
++    /// did not already refuse that configuration. Carries the refusal memo forward while the
++    /// primary plane stays compatible.
++    fn async_flip_possible(&self, prepared_frame: &mut PreparedFrame<A, F>, allow_partial_update: bool) -> bool {
++        let primary = self.surface.plane();
++        let previous = self
++            .pending_frame
++            .as_ref()
++            .map(|f| &f.frame)
++            .unwrap_or(&self.current_frame);
++        let primary_compatible = prepared_frame
++            .frame
++            .plane_state(primary)
++            .zip(previous.plane_state(primary))
++            .is_some_and(|(next, prev)| next.is_compatible(prev));
++        prepared_frame.frame.async_flip_failed = primary_compatible && previous.async_flip_failed;
++        // Other planes stay off: a request carrying any of their properties can only pass
++        // as a no-op, which damage clips and fences of a used plane need not be.
++        let others_off = prepared_frame
++            .frame
++            .planes
++            .iter()
++            .filter(|(handle, _)| *handle != primary)
++            .all(|(_, state)| state.skip && state.config.is_none());
++        prepared_frame.allow_async
++            && self.supports_async_page_flips
++            && allow_partial_update
++            && primary_compatible
++            && others_off
++            && !prepared_frame.frame.async_flip_failed
+     }
+ 
+     fn handle_flip(
+@@ -2552,6 +2646,7 @@ where
+         prepared_frame: PreparedFrame<A, F>,
+         user_data: Option<U>,
+         flip: Result<(), crate::backend::drm::error::Error>,
++        async_flip: bool,
+     ) -> FrameResult<(), A, F> {
+         match flip {
+             Ok(_) => {
+@@ -2562,6 +2657,7 @@ where
+                 self.pending_frame = user_data.map(|user_data| PendingFrame {
+                     frame: prepared_frame.frame,
+                     user_data,
++                    async_flip,
+                 });
+             }
+             Err(crate::backend::drm::error::Error::Access(ref access))
+@@ -2595,6 +2691,19 @@ where
+         flip.map_err(FrameError::DrmError)
+     }
+ 
++    /// Whether the frame waiting for its page flip event was flipped async (tearing);
++    /// `None` if no frame is waiting. Ask before [`frame_submitted`](DrmCompositor::frame_submitted),
++    /// which may submit the next queued frame.
++    pub fn pending_frame_is_async(&self) -> Option<bool> {
++        self.pending_frame.as_ref().map(|frame| frame.async_flip)
++    }
++
++    /// Whether the driver supports async page flips
++    /// (see [`FrameFlags::ALLOW_ASYNC_PAGE_FLIP`]).
++    pub fn supports_async_page_flips(&self) -> bool {
++        self.supports_async_page_flips
++    }
++
+     /// Marks the current frame as submitted.
+     ///
+     /// *Note*: Needs to be called, after the vblank event of the matching [`DrmDevice`](super::DrmDevice)
+@@ -2602,7 +2711,7 @@ where
+     /// Otherwise the underlying swapchain will run out of buffers eventually.
+     #[profiling::function]
+     pub fn frame_submitted(&mut self) -> FrameResult<Option<U>, A, F> {
+-        if let Some(PendingFrame { mut frame, user_data }) = self.pending_frame.take() {
++        if let Some(PendingFrame { mut frame, user_data, .. }) = self.pending_frame.take() {
+             std::mem::swap(&mut frame, &mut self.current_frame);
+             if self.queued_frame.is_some() {
+                 self.submit()?;
+@@ -2856,6 +2965,12 @@ where
+             };
+         }
+ 
++        // Any change of another plane makes an async page flip fail (only the primary
++        // plane's buffer may change), so frames that may tear use the primary plane only.
++        if frame_flags.contains(FrameFlags::ALLOW_ASYNC_PAGE_FLIP) {
++            return Err(rendering_reason);
++        }
++
+         if let Some(plane) = self.try_assign_cursor_plane(
+             renderer,
+             element,
+diff --git a/src/backend/drm/surface/atomic.rs b/src/backend/drm/surface/atomic.rs
+index f6c0f76..c416d43 100644
+--- a/src/backend/drm/surface/atomic.rs
++++ b/src/backend/drm/surface/atomic.rs
+@@ -3,7 +3,8 @@ use drm::control::connector::Interface;
+ use drm::control::property::ValueType;
+ use drm::control::Device as ControlDevice;
+ use drm::control::{
+-    connector, crtc, dumbbuffer::DumbBuffer, framebuffer, plane, property, AtomicCommitFlags, Mode, PlaneType,
++    connector, crtc, dumbbuffer::DumbBuffer, framebuffer, plane, property, AtomicCommitFlags, Mode,
++    PageFlipFlags, PlaneType,
+ };
+ 
+ #[cfg(debug_assertions)]
+@@ -856,7 +857,7 @@ impl AtomicDrmSurface {
+     pub fn page_flip<'a>(
+         &self,
+         planes: impl IntoIterator<Item = PlaneState<'a>>,
+-        event: bool,
++        flags: PageFlipFlags,
+     ) -> Result<(), Error> {
+         if !self.active.load(Ordering::SeqCst) {
+             return Err(Error::DeviceInactive);
+@@ -884,10 +885,15 @@ impl AtomicDrmSurface {
+         let res = self
+             .fd
+             .atomic_commit(
+-                if event {
+-                    AtomicCommitFlags::PAGE_FLIP_EVENT | AtomicCommitFlags::NONBLOCK
+-                } else {
+-                    AtomicCommitFlags::NONBLOCK
++                {
++                    let mut commit_flags = AtomicCommitFlags::NONBLOCK;
++                    if flags.contains(PageFlipFlags::EVENT) {
++                        commit_flags |= AtomicCommitFlags::PAGE_FLIP_EVENT;
++                    }
++                    if flags.contains(PageFlipFlags::ASYNC) {
++                        commit_flags |= AtomicCommitFlags::PAGE_FLIP_ASYNC;
++                    }
++                    commit_flags
+                 },
+                 req.build()?,
+             )
+diff --git a/src/backend/drm/surface/legacy.rs b/src/backend/drm/surface/legacy.rs
+index f4ba7f2..f34cfb1 100644
+--- a/src/backend/drm/surface/legacy.rs
++++ b/src/backend/drm/surface/legacy.rs
+@@ -333,7 +333,7 @@ impl LegacyDrmSurface {
+ 
+     #[instrument(level = "trace", parent = &self.span, skip(self))]
+     #[profiling::function]
+-    pub fn page_flip(&self, framebuffer: framebuffer::Handle, event: bool) -> Result<(), Error> {
++    pub fn page_flip(&self, framebuffer: framebuffer::Handle, flags: PageFlipFlags) -> Result<(), Error> {
+         trace!("Queueing Page flip");
+ 
+         if !self.active.load(Ordering::SeqCst) {
+@@ -351,11 +351,7 @@ impl LegacyDrmSurface {
+             &*self.fd,
+             self.crtc,
+             framebuffer,
+-            if event {
+-                PageFlipFlags::EVENT
+-            } else {
+-                PageFlipFlags::empty()
+-            },
++            flags,
+             None,
+         )
+         .map_err(|source| {
+diff --git a/src/backend/drm/surface/mod.rs b/src/backend/drm/surface/mod.rs
+index 79f7b00..799c471 100644
+--- a/src/backend/drm/surface/mod.rs
++++ b/src/backend/drm/surface/mod.rs
+@@ -3,8 +3,8 @@ use std::os::unix::io::{AsFd, BorrowedFd};
+ use std::sync::atomic::Ordering;
+ use std::sync::Arc;
+ 
+-use drm::control::{connector, crtc, framebuffer, plane, Device as ControlDevice, Mode};
+-use drm::Device as BasicDevice;
++use drm::control::{connector, crtc, framebuffer, plane, Device as ControlDevice, Mode, PageFlipFlags};
++use drm::{Device as BasicDevice, DriverCapability};
+ 
+ use libc::dev_t;
+ 
+@@ -429,16 +429,49 @@ impl DrmSurface {
+         &self,
+         planes: impl IntoIterator<Item = PlaneState<'a>>,
+         event: bool,
++    ) -> Result<(), Error> {
++        let flags = if event {
++            PageFlipFlags::EVENT
++        } else {
++            PageFlipFlags::empty()
++        };
++        self.page_flip_with_flags(planes, flags)
++    }
++
++    /// Page-flip like [`page_flip`](DrmSurface::page_flip), with explicit flags.
++    ///
++    /// [`PageFlipFlags::ASYNC`] asks for the flip to happen at once instead of at the
++    /// next vblank (tearing). The kernel accepts that only if the driver supports it
++    /// (see [`supports_async_page_flips`](DrmSurface::supports_async_page_flips)) and,
++    /// on the atomic API, only if the request changes nothing but `FB_ID`,
++    /// `IN_FENCE_FD` and `FB_DAMAGE_CLIPS` of the primary plane; otherwise the flip
++    /// fails and nothing changes.
++    #[profiling::function]
++    pub fn page_flip_with_flags<'a>(
++        &self,
++        planes: impl IntoIterator<Item = PlaneState<'a>>,
++        flags: PageFlipFlags,
+     ) -> Result<(), Error> {
+         match &*self.internal {
+-            DrmSurfaceInternal::Atomic(surf) => surf.page_flip(planes, event),
++            DrmSurfaceInternal::Atomic(surf) => surf.page_flip(planes, flags),
+             DrmSurfaceInternal::Legacy(surf) => {
+                 let fb = ensure_legacy_planes(self, planes)?;
+-                surf.page_flip(fb, event)
++                surf.page_flip(fb, flags)
+             }
+         }
+     }
+ 
++    /// Whether the driver can flip without waiting for vblank
++    /// (`DRM_CAP_ATOMIC_ASYNC_PAGE_FLIP`, or `DRM_CAP_ASYNC_PAGE_FLIP` on the legacy API).
++    pub fn supports_async_page_flips(&self) -> bool {
++        let cap = if self.is_legacy() {
++            DriverCapability::ASyncPageFlip
++        } else {
++            DriverCapability::AtomicASyncPageFlip
++        };
++        self.get_driver_capability(cap).is_ok_and(|v| v == 1)
++    }
++
+     /// Returns a set of available planes for this surface
+     pub fn planes(&self) -> &Planes {
+         &self.planes

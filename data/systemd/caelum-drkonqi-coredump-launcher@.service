@@ -1,0 +1,18 @@
+[Unit]
+Description=Launch DrKonqi for a systemd-coredump crash
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+# DrKonqi 6.8.4's drkonqi-coredump-launcher@.service, for
+# caelum-drkonqi-coredump-launcher.socket. The launcher shows DrKonqi for a
+# crash with KCrash's data, otherwise a notification.
+PartOf=caelum-session.target
+Requisite=caelum-session.target
+ConditionUser=!@system
+ConditionFileIsExecutable=/usr/libexec/drkonqi-coredump-launcher
+
+[Service]
+# Not part of session management: it only works started from its socket.
+Environment=SESSION_MANAGER=
+WorkingDirectory=%T
+ExecStart=/usr/libexec/drkonqi-coredump-launcher
+Slice=app.slice
+Restart=no

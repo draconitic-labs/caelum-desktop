@@ -1,0 +1,14 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: fedora:44
+    steps:
+      - run: dnf -y install git cargo rust gcc gcc-c++ pkgconf-pkg-config clang-devel libinput-devel libseat-devel systemd-devel mesa-libgbm-devel libxkbcommon-devel pipewire-devel libqalculate dbus-daemon sqlite xorg-x11-server-Xwayland google-noto-sans-vf-fonts source-foundry-hack-fonts
+      - uses: actions/checkout@v7
+      - run: cargo check --workspace --all-targets --locked
+      - run: cargo test --locked -p caelum-config -p caelum-ipc -p caelum-shell --lib

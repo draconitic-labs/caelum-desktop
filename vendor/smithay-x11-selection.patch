@@ -1,0 +1,1090 @@
+diff --git a/src/wayland/selection/data_device/mod.rs b/src/wayland/selection/data_device/mod.rs
+index e61ea0c..7c5a550 100644
+--- a/src/wayland/selection/data_device/mod.rs
++++ b/src/wayland/selection/data_device/mod.rs
+@@ -406,157 +406,306 @@ impl<S: Source> OfferData for WlOfferData<S> {
+     }
+ }
+ 
+-impl<D: SeatHandler + DataDeviceHandler + 'static> DndFocus<D> for WlSurface {
+-    type OfferData<S: Source> = WlOfferData<S>;
++/// What a [`WlSurface`] drag-and-drop target needs of the compositor state.
++/// With Xwayland that includes [`XwmHandler`](crate::xwayland::XwmHandler):
++/// a surface Xwayland shows is an X11 window, which takes drops over XDND.
++#[cfg(feature = "xwayland")]
++pub trait DndSurfaceHandler: SeatHandler + DataDeviceHandler + crate::xwayland::XwmHandler {}
++#[cfg(feature = "xwayland")]
++impl<T: SeatHandler + DataDeviceHandler + crate::xwayland::XwmHandler> DndSurfaceHandler for T {}
++/// What a [`WlSurface`] drag-and-drop target needs of the compositor state.
++#[cfg(not(feature = "xwayland"))]
++pub trait DndSurfaceHandler: SeatHandler + DataDeviceHandler {}
++#[cfg(not(feature = "xwayland"))]
++impl<T: SeatHandler + DataDeviceHandler> DndSurfaceHandler for T {}
++
++/// Offer data of a [`WlSurface`] drag-and-drop target
++#[derive(Debug)]
++pub enum SurfaceOfferData<S: Source> {
++    /// `wl_data_offer`s to a Wayland client
++    Wayland(WlOfferData<S>),
++    /// An XDND offer to the X11 window an Xwayland surface shows
++    #[cfg(feature = "xwayland")]
++    X11(crate::xwayland::xwm::XwmOfferData<S>),
++}
++
++impl<S: Source> SurfaceOfferData<S> {
++    fn wayland(&mut self) -> Option<&mut WlOfferData<S>> {
++        match self {
++            Self::Wayland(offer) => Some(offer),
++            #[cfg(feature = "xwayland")]
++            Self::X11(_) => None,
++        }
++    }
++
++    #[cfg(feature = "xwayland")]
++    fn x11(&mut self) -> Option<&mut crate::xwayland::xwm::XwmOfferData<S>> {
++        match self {
++            Self::X11(offer) => Some(offer),
++            Self::Wayland(_) => None,
++        }
++    }
++}
++
++impl<S: Source> OfferData for SurfaceOfferData<S> {
++    fn disable(&self) {
++        match self {
++            Self::Wayland(offer) => offer.disable(),
++            #[cfg(feature = "xwayland")]
++            Self::X11(offer) => offer.disable(),
++        }
++    }
++
++    fn drop(&self) {
++        match self {
++            Self::Wayland(offer) => OfferData::drop(offer),
++            #[cfg(feature = "xwayland")]
++            Self::X11(offer) => OfferData::drop(offer),
++        }
++    }
++
++    fn validated(&self) -> bool {
++        match self {
++            Self::Wayland(offer) => offer.validated(),
++            #[cfg(feature = "xwayland")]
++            Self::X11(offer) => offer.validated(),
++        }
++    }
++}
++
++/// The X11 window an Xwayland surface shows, if `surface` is one.
++#[cfg(feature = "xwayland")]
++fn xwayland_window<D: crate::xwayland::XwmHandler>(
++    data: &mut D,
++    surface: &WlSurface,
++) -> Option<crate::xwayland::X11Surface> {
++    let client = surface.client()?;
++    let id = *client
++        .get_data::<crate::xwayland::XWaylandClientData>()?
++        .user_data()
++        .get::<crate::xwayland::xwm::XwmId>()?;
++    data.xwm_state(id)?
++        .windows
++        .iter()
++        .find(|window| crate::xwayland::X11Surface::wl_surface(window).as_ref() == Some(surface))
++        .cloned()
++}
++
++/// A Wayland surface as a drop target. A surface of an X11 window (with
++/// Xwayland) goes to that [`X11Surface`](crate::xwayland::X11Surface)'s
++/// XDND target, so compositors whose pointer focus is a plain [`WlSurface`]
++/// get Wayland <-> X11 drag and drop, and X11 -> X11 drags stay native.
++impl<D: DndSurfaceHandler + 'static> DndFocus<D> for WlSurface {
++    type OfferData<S: Source> = SurfaceOfferData<S>;
+ 
+     fn enter<S: Source>(
+         &self,
+-        _data: &mut D,
++        data: &mut D,
+         dh: &DisplayHandle,
+         source: Arc<S>,
+         seat: &Seat<D>,
+         location: Point<f64, Logical>,
+         serial: &Serial,
+-    ) -> Option<Self::OfferData<S>> {
+-        let seat_data = seat
+-            .user_data()
+-            .get::<RefCell<SeatData<D::SelectionUserData>>>()
+-            .unwrap()
+-            .borrow();
+-        let mut offers = Vec::with_capacity(1);
+-        let offer_state = Arc::new(Mutex::new(WlOfferState {
+-            active: true,
+-            dropped: false,
+-            accepted: true,
+-            finished: false,
+-            chosen_action: WlDndAction::empty(),
+-        }));
+-
+-        if source.is_client_local(self) {
+-            for device in seat_data
+-                .known_data_devices()
+-                .filter(|d| d.id().same_client_as(&self.id()))
+-            {
+-                device.enter((*serial).into(), self, location.x, location.y, None);
+-            }
+-            None
+-        } else if let Some(metadata) = source.metadata() {
+-            let handle = dh.backend_handle();
+-            let client = handle.get_client(self.id()).ok()?;
+-
+-            for device in seat_data
+-                .known_data_devices()
+-                .filter(|d| d.id().same_client_as(&self.id()))
+-            {
+-                // create a data offer
+-                let offer = handle
+-                    .create_object::<D>(
+-                        client.clone(),
+-                        WlDataOffer::interface(),
+-                        device.version(),
+-                        Arc::new(WlDndDataOffer {
+-                            state: offer_state.clone(),
+-                            source: Mutex::new(Some(source.clone())),
+-                        }),
+-                    )
+-                    .unwrap();
+-                let offer = WlDataOffer::from_id(dh, offer).unwrap();
+-
+-                // advertize the offer to the client
+-                device.data_offer(&offer);
+-
+-                for mime_type in metadata.mime_types.iter().cloned() {
+-                    offer.offer(mime_type);
+-                }
+-                if offer.version() >= wl_data_offer::EVT_SOURCE_ACTIONS_SINCE {
+-                    offer.source_actions(DndAction::convert_slice(&metadata.dnd_actions));
+-                }
+-
+-                device.enter((*serial).into(), self, location.x, location.y, Some(&offer));
+-
+-                offers.push(offer);
+-            }
+-
+-            Some(WlOfferData {
+-                state: offer_state,
+-                source,
+-                wl_offers: offers,
+-                last_source_actions: metadata.dnd_actions,
+-            })
+-        } else {
+-            None
++    ) -> Option<SurfaceOfferData<S>> {
++        #[cfg(feature = "xwayland")]
++        if let Some(window) = xwayland_window(data, self) {
++            return DndFocus::enter(&window, data, dh, source, seat, location, serial)
++                .map(SurfaceOfferData::X11);
+         }
++        wl_enter(self, data, dh, source, seat, location, serial).map(SurfaceOfferData::Wayland)
+     }
+ 
+     fn motion<S: Source>(
+         &self,
+-        _data: &mut D,
+-        offer: Option<&mut WlOfferData<S>>,
++        data: &mut D,
++        offer: Option<&mut SurfaceOfferData<S>>,
+         seat: &Seat<D>,
+         location: Point<f64, Logical>,
+         time: u32,
+     ) {
+-        let seat_data = seat
+-            .user_data()
+-            .get::<RefCell<SeatData<D::SelectionUserData>>>()
+-            .unwrap()
+-            .borrow();
+-
+-        if let Some(offer) = offer {
+-            if let Some(new_metadata) = offer.source.metadata() {
+-                if offer.last_source_actions != new_metadata.dnd_actions {
+-                    for wl_offer in &offer.wl_offers {
+-                        if wl_offer.version() >= wl_data_offer::EVT_SOURCE_ACTIONS_SINCE {
+-                            wl_offer.source_actions(DndAction::convert_slice(&new_metadata.dnd_actions));
+-                        }
+-                    }
++        #[cfg(feature = "xwayland")]
++        if let Some(window) = xwayland_window(data, self) {
++            let offer = offer.and_then(SurfaceOfferData::x11);
++            return DndFocus::motion(&window, data, offer, seat, location, time);
++        }
++        wl_motion(self, data, offer.and_then(SurfaceOfferData::wayland), seat, location, time)
++    }
+ 
+-                    offer.last_source_actions = new_metadata.dnd_actions;
+-                }
+-            };
++    fn leave<S: Source>(&self, data: &mut D, offer: Option<&mut SurfaceOfferData<S>>, seat: &Seat<D>) {
++        #[cfg(feature = "xwayland")]
++        if let Some(window) = xwayland_window(data, self) {
++            return DndFocus::leave(&window, data, offer.and_then(SurfaceOfferData::x11), seat);
+         }
++        wl_leave(self, data, offer.and_then(SurfaceOfferData::wayland), seat)
++    }
+ 
+-        for device in seat_data.known_data_devices() {
+-            if device.id().same_client_as(&self.id()) {
+-                device.motion(time, location.x, location.y);
+-            }
++    fn drop<S: Source>(&self, data: &mut D, offer: Option<&mut SurfaceOfferData<S>>, seat: &Seat<D>) {
++        #[cfg(feature = "xwayland")]
++        if let Some(window) = xwayland_window(data, self) {
++            return DndFocus::drop(&window, data, offer.and_then(SurfaceOfferData::x11), seat);
+         }
++        wl_drop(self, data, offer.and_then(SurfaceOfferData::wayland), seat)
+     }
++}
+ 
+-    fn leave<S: Source>(&self, _data: &mut D, _offer: Option<&mut WlOfferData<S>>, seat: &Seat<D>) {
+-        let seat_data = seat
+-            .user_data()
+-            .get::<RefCell<SeatData<D::SelectionUserData>>>()
+-            .unwrap()
+-            .borrow();
+-        for device in seat_data.known_data_devices() {
+-            if device.id().same_client_as(&self.id()) {
+-                device.leave();
++fn wl_enter<D: SeatHandler + DataDeviceHandler + 'static, S: Source>(
++    surface: &WlSurface,
++    _data: &mut D,
++    dh: &DisplayHandle,
++    source: Arc<S>,
++    seat: &Seat<D>,
++    location: Point<f64, Logical>,
++    serial: &Serial,
++) -> Option<WlOfferData<S>> {
++    let seat_data = seat
++        .user_data()
++        .get::<RefCell<SeatData<D::SelectionUserData>>>()
++        .unwrap()
++        .borrow();
++    let mut offers = Vec::with_capacity(1);
++    let offer_state = Arc::new(Mutex::new(WlOfferState {
++        active: true,
++        dropped: false,
++        accepted: true,
++        finished: false,
++        chosen_action: WlDndAction::empty(),
++    }));
++
++    if source.is_client_local(surface) {
++        for device in seat_data
++            .known_data_devices()
++            .filter(|d| d.id().same_client_as(&surface.id()))
++        {
++            device.enter((*serial).into(), surface, location.x, location.y, None);
++        }
++        None
++    } else if let Some(metadata) = source.metadata() {
++        let handle = dh.backend_handle();
++        let client = handle.get_client(surface.id()).ok()?;
++
++        for device in seat_data
++            .known_data_devices()
++            .filter(|d| d.id().same_client_as(&surface.id()))
++        {
++            // create a data offer
++            let offer = handle
++                .create_object::<D>(
++                    client.clone(),
++                    WlDataOffer::interface(),
++                    device.version(),
++                    Arc::new(WlDndDataOffer {
++                        state: offer_state.clone(),
++                        source: Mutex::new(Some(source.clone())),
++                    }),
++                )
++                .unwrap();
++            let offer = WlDataOffer::from_id(dh, offer).unwrap();
++
++            // advertize the offer to the client
++            device.data_offer(&offer);
++
++            for mime_type in metadata.mime_types.iter().cloned() {
++                offer.offer(mime_type);
++            }
++            if offer.version() >= wl_data_offer::EVT_SOURCE_ACTIONS_SINCE {
++                offer.source_actions(DndAction::convert_slice(&metadata.dnd_actions));
+             }
++
++            device.enter((*serial).into(), surface, location.x, location.y, Some(&offer));
++
++            offers.push(offer);
+         }
++
++        Some(WlOfferData {
++            state: offer_state,
++            source,
++            wl_offers: offers,
++            last_source_actions: metadata.dnd_actions,
++        })
++    } else {
++        None
+     }
++}
+ 
+-    fn drop<S: Source>(&self, _data: &mut D, offer: Option<&mut WlOfferData<S>>, seat: &Seat<D>) {
+-        let seat_data = seat
+-            .user_data()
+-            .get::<RefCell<SeatData<D::SelectionUserData>>>()
+-            .unwrap()
+-            .borrow();
+-        for device in seat_data.known_data_devices() {
+-            if let Some(ref offer) = offer {
+-                if device.version() >= wl_data_offer::REQ_SET_ACTIONS_SINCE
+-                    && offer.state.lock().unwrap().chosen_action.is_empty()
+-                {
+-                    continue;
++fn wl_motion<D: SeatHandler + DataDeviceHandler + 'static, S: Source>(
++    surface: &WlSurface,
++    _data: &mut D,
++    offer: Option<&mut WlOfferData<S>>,
++    seat: &Seat<D>,
++    location: Point<f64, Logical>,
++    time: u32,
++) {
++    let seat_data = seat
++        .user_data()
++        .get::<RefCell<SeatData<D::SelectionUserData>>>()
++        .unwrap()
++        .borrow();
++
++    if let Some(offer) = offer {
++        if let Some(new_metadata) = offer.source.metadata() {
++            if offer.last_source_actions != new_metadata.dnd_actions {
++                for wl_offer in &offer.wl_offers {
++                    if wl_offer.version() >= wl_data_offer::EVT_SOURCE_ACTIONS_SINCE {
++                        wl_offer.source_actions(DndAction::convert_slice(&new_metadata.dnd_actions));
++                    }
+                 }
++
++                offer.last_source_actions = new_metadata.dnd_actions;
+             }
+-            if device.id().same_client_as(&self.id()) {
+-                device.drop();
++        };
++    }
++
++    for device in seat_data.known_data_devices() {
++        if device.id().same_client_as(&surface.id()) {
++            device.motion(time, location.x, location.y);
++        }
++    }
++}
++
++fn wl_leave<D: SeatHandler + DataDeviceHandler + 'static, S: Source>(
++    surface: &WlSurface,
++    _data: &mut D,
++    _offer: Option<&mut WlOfferData<S>>,
++    seat: &Seat<D>,
++) {
++    let seat_data = seat
++        .user_data()
++        .get::<RefCell<SeatData<D::SelectionUserData>>>()
++        .unwrap()
++        .borrow();
++    for device in seat_data.known_data_devices() {
++        if device.id().same_client_as(&surface.id()) {
++            device.leave();
++        }
++    }
++}
++
++fn wl_drop<D: SeatHandler + DataDeviceHandler + 'static, S: Source>(
++    surface: &WlSurface,
++    _data: &mut D,
++    offer: Option<&mut WlOfferData<S>>,
++    seat: &Seat<D>,
++) {
++    let seat_data = seat
++        .user_data()
++        .get::<RefCell<SeatData<D::SelectionUserData>>>()
++        .unwrap()
++        .borrow();
++    for device in seat_data.known_data_devices() {
++        if let Some(ref offer) = offer {
++            if device.version() >= wl_data_offer::REQ_SET_ACTIONS_SINCE
++                && offer.state.lock().unwrap().chosen_action.is_empty()
++            {
++                continue;
+             }
+         }
++        if device.id().same_client_as(&surface.id()) {
++            device.drop();
++        }
+     }
+ }
+ 
++
+ /// State of data device
+ #[derive(Debug)]
+ pub struct DataDeviceState {
+diff --git a/src/wayland/xwayland_shell.rs b/src/wayland/xwayland_shell.rs
+index 525102c..ca071fe 100644
+--- a/src/wayland/xwayland_shell.rs
++++ b/src/wayland/xwayland_shell.rs
+@@ -38,7 +38,7 @@
+ //! #  use std::process::Stdio;
+ //!
+ //! impl XwmHandler for State {
+-//!     fn xwm_state(&mut self, xwm: XwmId) -> &mut X11Wm {
++//!     fn xwm_state(&mut self, xwm: XwmId) -> Option<&mut X11Wm> {
+ //!         // ...
+ //! #       unreachable!()
+ //!     }
+@@ -268,7 +268,9 @@ fn serial_commit_hook<D: XWaylandShellHandler + XwmHandler + 'static>(
+                 .get_data::<XWaylandClientData>()
+                 .and_then(|data| data.user_data().get::<XwmId>())
+             {
+-                let xwm = XwmHandler::xwm_state(state, *xwm_id);
++                let Some(xwm) = XwmHandler::xwm_state(state, *xwm_id) else {
++                    return;
++                };
+ 
+                 // This handles the case that the serial was set on the X11
+                 // window before surface. To handle the other case, we look for
+diff --git a/src/xwayland/xwm/dnd.rs b/src/xwayland/xwm/dnd.rs
+index b61d5bd..b06eb69 100644
+--- a/src/xwayland/xwm/dnd.rs
++++ b/src/xwayland/xwm/dnd.rs
+@@ -40,7 +40,11 @@ use crate::{
+     },
+     utils::{IsAlive, Logical, Point, Serial},
+     xwayland::{
+-        xwm::{atom_from_mime, mime_from_atom, selection::XWmSelection, Atoms, OwnedX11Window, XwmId},
++        xwm::{
++            atom_from_mime,
++            selection::{advertised, XWmSelection},
++            Atoms, OwnedX11Window, XwmId,
++        },
+         X11Surface, XwmHandler,
+     },
+ };
+@@ -100,6 +104,12 @@ impl XWmDnd {
+ 
+     pub fn window_destroyed<D>(&mut self, window: &X11Window, loop_handle: &LoopHandle<'_, D>) -> bool {
+         let mut res = self.selection.window_destroyed(window, loop_handle);
++        if self.active_offer.as_ref().is_some_and(|offer| {
++            let state = offer.state.lock().unwrap();
++            state.dropped && state.target == *window
++        }) {
++            self.retire_offer();
++        }
+         if let Some(active_drag) = self.active_drag.as_ref() {
+             if active_drag.owner == *window
+                 || active_drag
+@@ -118,6 +128,17 @@ impl XWmDnd {
+         res
+     }
+ 
++    /// Ends a dropped offer the X11 target will not finish (its window is
++    /// gone, or a new X11 drag has begun): the Wayland source learns the drop
++    /// failed, and X11 drags are no longer refused for it (D5 in Caelum's
++    /// proofs/X11Dnd.lean).
++    fn retire_offer(&mut self) {
++        if let Some(offer) = self.active_offer.take() {
++            debug!("Retiring an XDND drop the target did not finish");
++            offer.source.cancel();
++        }
++    }
++
+     pub fn has_window(&self, window: &X11Window) -> bool {
+         if let Some(drag) = self.active_drag.as_ref() {
+             if drag.target == *window {
+@@ -139,7 +160,9 @@ impl XWmDnd {
+         <D as SeatHandler>::PointerFocus: DndFocus<D>,
+         <D as SeatHandler>::TouchFocus: DndFocus<D>,
+     {
+-        let xwm = data.xwm_state(id);
++        let Some(xwm) = data.xwm_state(id) else {
++            return Ok(());
++        };
+ 
+         xwm.dnd.selection.owner = event.owner;
+         if xwm.dnd.selection.owner == *xwm.dnd.selection.window {
+@@ -147,11 +170,14 @@ impl XWmDnd {
+             return Ok(());
+         }
+ 
+-        if xwm.dnd.active_offer.is_some() {
+-            // rough X11 client tries to take over the selection, take it back.
+-            xwm.conn
+-                .set_selection_owner(*xwm.dnd.selection.window, xwm.atoms.XdndSelection, CURRENT_TIME)?;
+-            return Ok(());
++        if let Some(offer) = xwm.dnd.active_offer.as_ref() {
++            if !offer.state.lock().unwrap().dropped {
++                // rough X11 client tries to take over the selection, take it back.
++                xwm.conn
++                    .set_selection_owner(*xwm.dnd.selection.window, xwm.atoms.XdndSelection, CURRENT_TIME)?;
++                return Ok(());
++            }
++            xwm.dnd.retire_offer();
+         }
+ 
+         if let Some(active_drag) = xwm.dnd.active_drag.as_ref() {
+@@ -207,7 +233,9 @@ impl XWmDnd {
+         }
+ 
+         // create our drop proxy
+-        let xwm = data.xwm_state(id);
++        let Some(xwm) = data.xwm_state(id) else {
++            return Ok(());
++        };
+         let window = xwm.conn.generate_id()?;
+         xwm.conn.create_window(
+             xwm.screen.root_depth,
+@@ -257,6 +285,7 @@ impl XWmDnd {
+             active_action: DndAction::None,
+             last_timestamp: None,
+             version: 0,
++            targets: Vec::new(),
+         }));
+         let source = XwmDndSource {
+             xwm: id,
+@@ -339,6 +368,10 @@ impl XWmDnd {
+                     .take()
+                     .or(pos_update.then_some(offer_state.last_pos))
+                 {
++                    // Keep what the target was last told, so an action change
++                    // resends the latest position, not the entry one (D3 in
++                    // Caelum's proofs/X11Dnd.lean).
++                    offer_state.last_pos = pos;
+                     let location = (window.geometry().loc + pos.to_i32_round())
+                         .to_client_precise_round::<_, i32>(client_scale.load(Ordering::Acquire));
+ 
+@@ -429,12 +462,10 @@ impl XWmDnd {
+             }
+ 
+             // get types
+-            let mimes = if (data[1] & 1) == 0 {
+-                (2..5)
+-                    .flat_map(|i| {
+-                        mime_from_atom(data[i], &self.selection.conn, &self.selection.atoms).transpose()
+-                    })
+-                    .collect::<Result<Vec<_>, _>>()?
++            let targets = if (data[1] & 1) == 0 {
++                self.selection
++                    .names
++                    .mimes(&self.selection.conn, &self.selection.atoms, data[2..5].iter().copied())?
+             } else {
+                 let reply = self
+                     .selection
+@@ -452,15 +483,14 @@ impl XWmDnd {
+                     return Ok(());
+                 };
+ 
+-                values
+-                    .flat_map(|atom| {
+-                        mime_from_atom(atom, &self.selection.conn, &self.selection.atoms).transpose()
+-                    })
+-                    .collect::<Result<Vec<_>, _>>()?
++                self.selection
++                    .names
++                    .mimes(&self.selection.conn, &self.selection.atoms, values)?
+             };
+ 
+             drag_state.x11 = X11State::Active;
+-            drag_state.metadata.mime_types = mimes;
++            drag_state.metadata.mime_types = targets.iter().map(|(mime, _)| mime.clone()).collect();
++            drag_state.targets = targets;
+             drag_state.version = version;
+         }
+ 
+@@ -522,7 +552,10 @@ impl XWmDnd {
+                     unreachable!()
+                 };
+ 
+-                let Some(atom) = atom_from_mime(&mime_type, &self.selection.conn, &self.selection.atoms)?
++                let Some(atom) = advertised(&drag_state.targets, &mime_type).map_or_else(
++                    || atom_from_mime(&mime_type, &self.selection.conn, &self.selection.atoms),
++                    |atom| Ok(Some(atom)),
++                )?
+                 else {
+                     warn!("Unable to determine atom for mime_type ({})", mime_type);
+                     return Ok(());
+@@ -633,7 +666,10 @@ impl XWmDnd {
+                     .unwrap()
+                     .insert(*drag.target, (drag.target.clone(), fd));
+ 
+-                let Some(atom) = atom_from_mime(&mime_type, &self.selection.conn, &self.selection.atoms)?
++                let Some(atom) = advertised(&state.targets, &mime_type).map_or_else(
++                    || atom_from_mime(&mime_type, &self.selection.conn, &self.selection.atoms),
++                    |atom| Ok(Some(atom)),
++                )?
+                 else {
+                     warn!("Unable to determine atom for mime_type ({})", mime_type);
+ 
+@@ -708,6 +744,8 @@ struct XwmSourceState {
+     version: u32,
+ 
+     metadata: SourceMetadata,
++    /// The owner table of the X11 source's types (`AtomNames::mimes`).
++    targets: Vec<(String, Atom)>,
+ }
+ 
+ #[derive(Debug)]
+@@ -775,7 +813,9 @@ impl Source for XwmDndSource {
+             trace!("XDND Transfer from xwayland -> wayland");
+ 
+             if let Some(timestamp) = state.last_timestamp {
+-                let Ok(Some(atom)) = atom_from_mime(mime_type, &conn, &self.atoms) else {
++                let Ok(Some(atom)) = advertised(&state.targets, mime_type)
++                    .map_or_else(|| atom_from_mime(mime_type, &conn, &self.atoms), |atom| Ok(Some(atom)))
++                else {
+                     warn!("Unable to determine atom for mime_type ({})", mime_type);
+                     return;
+                 };
+@@ -945,7 +985,7 @@ impl<D: XwmHandler + SeatHandler> DndFocus<D> for X11Surface {
+         _serial: &Serial,
+     ) -> Option<Self::OfferData<S>> {
+         let xwm_id = self.xwm_id()?;
+-        let xwm = data.xwm_state(xwm_id);
++        let xwm = data.xwm_state(xwm_id)?;
+ 
+         if source.is_client_local(&xwm_id) {
+             if let Some(active_drag) = xwm.dnd.active_drag.as_mut() {
+@@ -991,11 +1031,11 @@ impl<D: XwmHandler + SeatHandler> DndFocus<D> for X11Surface {
+             let version = client_ver.min(DND_VERSION);
+ 
+             let metadata = source.metadata()?;
+-            let mime_types = metadata
+-                .mime_types
+-                .iter()
+-                .filter_map(|mime| atom_from_mime(mime, &xwm.conn, &xwm.atoms).transpose())
+-                .collect::<Result<Vec<_>, _>>()
++            let mime_types = xwm
++                .dnd
++                .selection
++                .names
++                .atoms(&xwm.conn, &xwm.atoms, &metadata.mime_types)
+                 .inspect_err(|err| warn!("Failed to convert mime types: {:?}", err))
+                 .ok()?;
+ 
+@@ -1093,11 +1133,12 @@ impl<D: XwmHandler + SeatHandler> DndFocus<D> for X11Surface {
+                 return;
+             }
+             state.pos_pending = true;
++            state.last_pos = location;
+             state.preferred_action
+         };
+ 
+         let Some(xwm_id) = self.xwm_id() else { return };
+-        let xwm = data.xwm_state(xwm_id);
++        let Some(xwm) = data.xwm_state(xwm_id) else { return };
+         let location = (self.geometry().loc + location.to_i32_round())
+             .to_client_precise_round::<_, i32>(xwm.client_scale.load(Ordering::Acquire));
+ 
+@@ -1126,7 +1167,7 @@ impl<D: XwmHandler + SeatHandler> DndFocus<D> for X11Surface {
+             // remap the proxy
+             trace!("XDND grab left X11Surface, remapping proxy");
+ 
+-            let xwm = data.xwm_state(xwm_id);
++            let Some(xwm) = data.xwm_state(xwm_id) else { return };
+             if let Some(active_drag) = xwm.dnd.active_drag.as_mut() {
+                 let mut drag_state = active_drag.state.lock().unwrap();
+                 if !drag_state.mapped {
+@@ -1152,7 +1193,7 @@ impl<D: XwmHandler + SeatHandler> DndFocus<D> for X11Surface {
+ 
+         let state = offer.state.lock().unwrap();
+         if !state.dropped {
+-            let xwm = data.xwm_state(xwm_id);
++            let Some(xwm) = data.xwm_state(xwm_id) else { return };
+             let data = [*xwm.dnd.selection.window, 0, 0, 0, 0];
+             trace!("Sending XdndLeave: {:?}", data);
+ 
+@@ -1172,7 +1213,13 @@ impl<D: XwmHandler + SeatHandler> DndFocus<D> for X11Surface {
+ 
+     fn drop<S: Source>(&self, data: &mut D, offer: Option<&mut XwmOfferData<S>>, _seat: &Seat<D>) {
+         let Some(xwm_id) = self.xwm_id() else { return };
+-        let xwm = data.xwm_state(xwm_id);
++        let Some(xwm) = data.xwm_state(xwm_id) else {
++            // No X11 target can finish the drop now: release the source.
++            if let Some(offer) = offer {
++                offer.source.cancel();
++            }
++            return;
++        };
+ 
+         let Some(offer) = offer else {
+             // the x11 source was presumably dropped on an x11 window, so we are done here.
+diff --git a/src/xwayland/xwm/mod.rs b/src/xwayland/xwm/mod.rs
+index 47ab0e3..5844d7e 100644
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -41,7 +41,7 @@
+ //! #     }
+ //! # }
+ //! impl XwmHandler for State {
+-//!     fn xwm_state(&mut self, xwm: XwmId) -> &mut X11Wm {
++//!     fn xwm_state(&mut self, xwm: XwmId) -> Option<&mut X11Wm> {
+ //!         // ...
+ //! #       unreachable!()
+ //!     }
+@@ -215,6 +215,10 @@ mod atoms {
+ 
+             // selection
+             _WL_SELECTION,
++            _WL_TARGETS0,
++            _WL_TARGETS1,
++            _WL_TARGETS2,
++            _WL_TARGETS3,
+             CLIPBOARD_MANAGER,
+             CLIPBOARD,
+             PRIMARY,
+@@ -289,7 +293,11 @@ impl StackingDirection {
+ /// Handler trait for X11Wm interactions
+ pub trait XwmHandler {
+     /// [`X11Wm`] getter for a given ID.
+-    fn xwm_state(&mut self, xwm: XwmId) -> &mut X11Wm;
++    ///
++    /// `None` once that WM is gone (after [`XwmHandler::disconnected`]):
++    /// event-loop sources, offers and drag focus can outlive it, and each
++    /// caller then drops what it was doing.
++    fn xwm_state(&mut self, xwm: XwmId) -> Option<&mut X11Wm>;
+ 
+     /// A new X11 window was created.
+     ///
+@@ -1048,8 +1056,11 @@ impl X11Wm {
+             "Send request from XWayland",
+         );
+ 
+-        let atom = atom_from_mime(&mime_type, &self.conn, &self.atoms)?
+-            .ok_or(SelectionError::UnableToDetermineAtom)?;
++        let atom = match selection::advertised(&selection.targets, &mime_type) {
++            Some(atom) => atom,
++            None => atom_from_mime(&mime_type, &self.conn, &self.atoms)?
++                .ok_or(SelectionError::UnableToDetermineAtom)?,
++        };
+ 
+         debug!("Mime-type {:?} / Atom {:?}", mime_type, atom);
+ 
+@@ -1189,7 +1200,9 @@ where
+     <D as SeatHandler>::TouchFocus: DndFocus<D>,
+     D: 'static,
+ {
+-    let xwm = state.xwm_state(xwm_id);
++    let Some(xwm) = state.xwm_state(xwm_id) else {
++        return Ok(());
++    };
+     let _guard = xwm.span.enter();
+     let conn = xwm.conn.clone();
+ 
+@@ -1538,6 +1551,7 @@ where
+             };
+ 
+             selection.owner = n.owner;
++            selection.targets.clear();
+             if selection.owner == *selection.window {
+                 selection.timestamp = n.timestamp;
+                 return Ok(());
+@@ -1552,13 +1566,7 @@ where
+             }
+ 
+             // Actually query the new selection, which will give us a SelectionNotify event
+-            conn.convert_selection(
+-                *selection.window,
+-                selection.atom,
+-                xwm.atoms.TARGETS,
+-                xwm.atoms._WL_SELECTION,
+-                n.timestamp,
+-            )?;
++            selection.ask_targets(n.timestamp)?;
+         }
+         Event::SelectionNotify(n) => {
+             let selection = match n.selection {
+@@ -1569,12 +1577,29 @@ where
+             };
+ 
+             match n.target {
++                // An answer to an older TARGETS ask (or a refusal, which
++                // names no property): another X11 owner has taken the
++                // selection since, and its type list is the one to show (D4
++                // in Caelum's proofs/X11Dnd.lean).
++                x if x == xwm.atoms.TARGETS && n.property != selection.ask_property() => {
++                    if n.property != x11rb::NONE {
++                        conn.delete_property(*selection.window, n.property)?;
++                    }
++                }
++                // The answer of an X11 owner a Wayland copy has replaced
++                // since we asked (we own the selection now): taking it would
++                // swap the Wayland selection for one whose owner is gone (D4).
++                x if x == xwm.atoms.TARGETS
++                    && conn.get_selection_owner(selection.atom)?.reply()?.owner == *selection.window =>
++                {
++                    conn.delete_property(*selection.window, n.property)?;
++                }
+                 x if x == xwm.atoms.TARGETS => {
+                     if let Some(prop) = conn
+                         .get_property(
+                             true,
+                             *selection.window,
+-                            xwm.atoms._WL_SELECTION,
++                            n.property,
+                             AtomEnum::ANY,
+                             0,
+                             4096,
+@@ -1583,12 +1608,9 @@ where
+                     {
+                         if prop.type_ == AtomEnum::ATOM.into() {
+                             if let Some(values) = prop.value32() {
+-                                let mime_types = values
+-                                    .filter_map(|val| match val {
+-                                        val if val == xwm.atoms.TARGETS || val == xwm.atoms.TIMESTAMP => None,
+-                                        val => mime_from_atom(val, &conn, &xwm.atoms).transpose(),
+-                                    })
+-                                    .collect::<Result<Vec<String>, _>>()?;
++                                selection.targets = selection.names.mimes(&conn, &xwm.atoms, values)?;
++                                let mime_types =
++                                    selection.targets.iter().map(|(mime, _)| mime.clone()).collect();
+ 
+                                 if let Some(selection) = selection.type_() {
+                                     drop(_guard);
+@@ -1627,7 +1649,9 @@ where
+                             .insert_source(
+                                 Generic::new(fd, Interest::WRITE, Mode::Level),
+                                 move |_, fd, data| {
+-                                    let xwm = data.xwm_state(xwm_id);
++                                    let Some(xwm) = data.xwm_state(xwm_id) else {
++                                        return Ok(PostAction::Remove);
++                                    };
+                                     let conn = &xwm.conn;
+                                     let atoms = &xwm.atoms;
+                                     let selection = match atom {
+@@ -1716,7 +1740,9 @@ where
+                 .map(|type_| state.allow_selection_access(xwm_id, type_))
+                 .unwrap_or(true);
+ 
+-            let xwm = state.xwm_state(xwm_id);
++            let Some(xwm) = state.xwm_state(xwm_id) else {
++                return Ok(());
++            };
+             let selection = match n.selection {
+                 x if x == xwm.atoms.CLIPBOARD => &mut xwm.clipboard,
+                 x if x == xwm.atoms.PRIMARY => &mut xwm.primary,
+@@ -1753,16 +1779,9 @@ where
+                             return Ok(());
+                         }
+ 
+-                        let targets = [xwm.atoms.TARGETS, xwm.atoms.TIMESTAMP]
+-                            .iter()
+-                            .copied()
+-                            .chain(
+-                                selection
+-                                    .mime_types
+-                                    .iter()
+-                                    .filter_map(|mime| atom_from_mime(mime, &conn, &xwm.atoms).ok()?),
+-                            )
+-                            .collect::<Vec<u32>>();
++                        let mut targets = vec![xwm.atoms.TARGETS, xwm.atoms.TIMESTAMP];
++                        let mimes = selection.mime_types.clone();
++                        targets.extend(selection.names.atoms(&conn, &xwm.atoms, &mimes)?);
+                         trace!(requstor = n.requestor, ?targets, "Sending TARGETS");
+                         conn.change_property32(
+                             PropMode::REPLACE,
+@@ -1831,7 +1850,9 @@ where
+                         let token = loop_handle.insert_source(
+                             Generic::new(recv_fd, Interest::READ, Mode::Level),
+                             move |_, fd, data| {
+-                                let xwm = data.xwm_state(xwm_id);
++                                let Some(xwm) = data.xwm_state(xwm_id) else {
++                                    return Ok(PostAction::Remove);
++                                };
+                                 let selection = match atom {
+                                     x if x == xwm.atoms.CLIPBOARD => &mut xwm.clipboard,
+                                     x if x == xwm.atoms.PRIMARY => &mut xwm.primary,
+@@ -2095,8 +2116,9 @@ where
+                                 serial = serial,
+                                 "no matching wl_surface for X11 window",
+                             );
+-                            let xwm = state.xwm_state(xwm_id);
+-                            xwm.unpaired_surfaces.insert(serial, xsurface.window_id());
++                            if let Some(xwm) = state.xwm_state(xwm_id) {
++                                xwm.unpaired_surfaces.insert(serial, xsurface.window_id());
++                            }
+                             guard.wl_surface = None;
+                         }
+                     }
+diff --git a/src/xwayland/xwm/selection.rs b/src/xwayland/xwm/selection.rs
+index fadbe17..69347ec 100644
+--- a/src/xwayland/xwm/selection.rs
++++ b/src/xwayland/xwm/selection.rs
+@@ -9,7 +9,7 @@ use calloop::{LoopHandle, RegistrationToken};
+ use tracing::{debug, trace, warn};
+ use x11rb::{
+     connection::Connection as _,
+-    errors::ReplyOrIdError,
++    errors::{ConnectionError, ReplyOrIdError},
+     protocol::{
+         xfixes::{ConnectionExt as _, SelectionEventMask},
+         xproto::{
+@@ -27,6 +27,110 @@ use crate::{
+     xwayland::xwm::{Atoms, OwnedX11Window},
+ };
+ 
++/// Atom names and atoms already asked of the X server.
++///
++/// X never renames or frees an atom while the server lives, so an entry
++/// stays right for the connection's life, and the lookups below send every
++/// missing request before reading the first reply: at most one round trip
++/// of waiting instead of one per atom (D2 in
++/// `proofs/X11Dnd.lean` of the Caelum repository).
++#[derive(Debug, Default)]
++pub struct AtomNames {
++    name: HashMap<Atom, String>,
++    atom: HashMap<String, Atom>,
++}
++
++impl AtomNames {
++    /// The owner table of an X11 offer: for each MIME type the `targets`
++    /// give, the first atom giving it, in offer order. Answering a paste
++    /// with that atom asks the owner for a target it advertised, which
++    /// interning the MIME name does not ensure for the two text types (D1).
++    /// `TARGETS` and `TIMESTAMP` are protocol targets, not data, and
++    /// unnamed atoms are skipped.
++    pub fn mimes(
++        &mut self,
++        conn: &RustConnection,
++        atoms: &Atoms,
++        targets: impl IntoIterator<Item = Atom>,
++    ) -> Result<Vec<(String, Atom)>, ConnectionError> {
++        let targets: Vec<Atom> = targets
++            .into_iter()
++            .filter(|&a| a != x11rb::NONE && a != atoms.TARGETS && a != atoms.TIMESTAMP)
++            .collect();
++        let mut cookies = Vec::new();
++        for &a in &targets {
++            let known = a == atoms.TEXT || a == atoms.UTF8_STRING || self.name.contains_key(&a);
++            if !known && !cookies.iter().any(|&(b, _)| b == a) {
++                cookies.push((a, conn.get_atom_name(a)?));
++            }
++        }
++        for (a, cookie) in cookies {
++            if let Some(name) = cookie
++                .reply_unchecked()?
++                .and_then(|reply| String::from_utf8(reply.name).ok())
++            {
++                self.atom.insert(name.clone(), a);
++                self.name.insert(a, name);
++            }
++        }
++        let mut table: Vec<(String, Atom)> = Vec::new();
++        for a in targets {
++            let mime = if a == atoms.TEXT {
++                "text/plain"
++            } else if a == atoms.UTF8_STRING {
++                "text/plain;charset=utf-8"
++            } else if let Some(name) = self.name.get(&a) {
++                name
++            } else {
++                continue;
++            };
++            if !table.iter().any(|(m, _)| m == mime) {
++                table.push((mime.to_owned(), a));
++            }
++        }
++        Ok(table)
++    }
++
++    /// Atoms for MIME types a Wayland client offers, interned together.
++    /// The two text types map to `TEXT` and `UTF8_STRING`, which every X11
++    /// client understands.
++    pub fn atoms(
++        &mut self,
++        conn: &RustConnection,
++        atoms: &Atoms,
++        mimes: &[String],
++    ) -> Result<Vec<Atom>, ConnectionError> {
++        let mut cookies = Vec::new();
++        for mime in mimes {
++            let known = mime == "text/plain"
++                || mime == "text/plain;charset=utf-8"
++                || self.atom.contains_key(mime);
++            if !known && !cookies.iter().any(|(m, _)| m == mime) {
++                cookies.push((mime.clone(), conn.intern_atom(false, mime.as_bytes())?));
++            }
++        }
++        for (mime, cookie) in cookies {
++            if let Some(reply) = cookie.reply_unchecked()? {
++                self.name.insert(reply.atom, mime.clone());
++                self.atom.insert(mime, reply.atom);
++            }
++        }
++        Ok(mimes
++            .iter()
++            .filter_map(|mime| match mime.as_str() {
++                "text/plain" => Some(atoms.TEXT),
++                "text/plain;charset=utf-8" => Some(atoms.UTF8_STRING),
++                mime => self.atom.get(mime).copied(),
++            })
++            .collect())
++    }
++}
++
++/// The atom an X11 owner advertised for `mime` in its owner table, if any.
++pub fn advertised(targets: &[(String, Atom)], mime: &str) -> Option<Atom> {
++    targets.iter().find(|(m, _)| m == mime).map(|&(_, a)| a)
++}
++
+ // copied from wlroots - docs say "maximum size can vary widely depending on the implementation"
+ // and there is no way to query the maximum size, you just get a non-descriptive `Length` error...
+ pub const INCR_CHUNK_SIZE: usize = 64 * 1024;
+@@ -40,7 +144,13 @@ pub struct XWmSelection {
+     pub window: OwnedX11Window,
+     pub owner: X11Window,
+     pub mime_types: Vec<String>,
++    /// While an X11 client owns the selection: each MIME type it offers,
++    /// with the atom it advertised for it (see [`AtomNames::mimes`]).
++    pub targets: Vec<(String, Atom)>,
++    pub names: AtomNames,
+     pub timestamp: u32,
++    /// TARGETS asks so far (see [`XWmSelection::ask_targets`]).
++    pub asks: usize,
+ 
+     pub pending_transfers: Arc<Mutex<HashMap<X11Window, (OwnedX11Window, OwnedFd)>>>,
+     pub incoming: HashMap<X11Window, IncomingTransfer>,
+@@ -221,13 +331,38 @@ impl XWmSelection {
+             window: OwnedX11Window::new(window, conn),
+             owner: x11rb::NONE,
+             mime_types: Vec::new(),
++            targets: Vec::new(),
++            names: AtomNames::default(),
+             timestamp: x11rb::CURRENT_TIME,
++            asks: 0,
+             pending_transfers: Arc::new(Mutex::new(HashMap::new())),
+             incoming: HashMap::new(),
+             outgoing: HashMap::new(),
+         })
+     }
+ 
++    /// Asks the owner for its TARGETS. Asks rotate over four properties:
++    /// the answer of an owner replaced since names an older ask's property,
++    /// so answers arriving out of order cannot show a replaced owner's
++    /// types, and two answers never overwrite one property.
++    pub fn ask_targets(&mut self, time: u32) -> Result<(), ConnectionError> {
++        self.asks = self.asks.wrapping_add(1);
++        self.conn.convert_selection(
++            *self.window,
++            self.atom,
++            self.atoms.TARGETS,
++            self.ask_property(),
++            time,
++        )?;
++        Ok(())
++    }
++
++    /// The property the latest TARGETS ask named.
++    pub fn ask_property(&self) -> Atom {
++        let a = &self.atoms;
++        [a._WL_TARGETS0, a._WL_TARGETS1, a._WL_TARGETS2, a._WL_TARGETS3][self.asks % 4]
++    }
++
+     pub fn window_destroyed<D>(&mut self, window: &X11Window, loop_handle: &LoopHandle<'_, D>) -> bool {
+         (if let Some(transfer) = self.incoming.remove(window) {
+             transfer.destroy(loop_handle);

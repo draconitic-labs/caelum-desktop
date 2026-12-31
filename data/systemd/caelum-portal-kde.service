@@ -1,0 +1,34 @@
+[Unit]
+Description=KDE's portal backend for a Caelum session
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+# xdg-desktop-portal-kde 6.8.4 serves GlobalShortcuts (push-to-talk in
+# Chrome, Discord, OBS), ScreenCast, RemoteDesktop, Screenshot, InputCapture,
+# Clipboard, Background and Wallpaper only when XDG_CURRENT_DESKTOP is
+# exactly "KDE" (desktopportal.cpp); a Caelum session says "Caelum:KDE".
+# This runs the same binary with "KDE" and --replace, so it takes
+# org.freedesktop.impl.portal.desktop.kde from any instance D-Bus activation
+# started first, and Plasma's plasma-xdg-desktop-portal-kde.service stays
+# as Plasma ships it. No BusName=: systemd refuses to load a second unit
+# with the same BusName, and Plasma's unit claims this one.
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+# Only in a Caelum session: the session imports this into the manager.
+ConditionEnvironment=XDG_SESSION_DESKTOP=caelum
+StartLimitIntervalSec=60
+StartLimitBurst=5
+ConditionFileIsExecutable=/usr/libexec/xdg-desktop-portal-kde
+
+[Service]
+Environment=XDG_CURRENT_DESKTOP=KDE
+ExecStart=/usr/libexec/xdg-desktop-portal-kde --replace
+# Started only once the backend is on the bus. caelum-session.target waits
+# for this (a target is ordered after what it wants), graphical-session.target
+# for the target, and xdg-desktop-portal.service for graphical-session.target.
+# So the portal frontend never starts before this backend serves everything:
+# it reads each backend's version once, at startup. No --activate, which
+# would start Plasma's unit.
+ExecStartPost=/usr/bin/gdbus wait --session --timeout 10 org.freedesktop.impl.portal.desktop.kde
+Restart=on-failure
+RestartSec=1
+Slice=session.slice
+TimeoutStopSec=5

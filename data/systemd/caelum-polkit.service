@@ -1,0 +1,15 @@
+[Unit]
+Description=Caelum polkit authentication agent
+PartOf=graphical-session.target
+# Before graphical-session.target (through caelum-session.target, which
+# waits for what it wants), so applications start with the shell up.
+After=graphical-session-pre.target
+# Only in a Caelum session: the session imports this into the manager.
+ConditionEnvironment=XDG_SESSION_DESKTOP=caelum
+
+[Service]
+ExecStart=@BINDIR@/caelum-polkit
+Restart=on-failure
+RestartSec=1
+Slice=background.slice
+TimeoutStopSec=5

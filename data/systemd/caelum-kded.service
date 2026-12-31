@@ -1,0 +1,34 @@
+[Unit]
+Description=KDE daemon (kded6) for Caelum
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+# Plasma runs kded6 as plasma-kded6.service; Caelum runs the same binary
+# with three modules off whose jobs Caelum parts do (@SHAREDIR@/kded/kded5rc).
+# Everything else runs as in Plasma: network and VPN secrets, the Bluetooth
+# agent, GTK settings, disk and device notices, timezone, the tray watcher
+# as a standby behind the shell's.
+PartOf=graphical-session.target
+# After the shell, so the shell owns org.kde.StatusNotifierWatcher and
+# kded6 queues behind it. caelum-session.target waits for this unit, so
+# kded6 owns org.kde.kded6 before autostart runs and nothing D-Bus-activates
+# a second kded6 without the module policy.
+After=graphical-session-pre.target caelum-shell.service
+ConditionEnvironment=XDG_SESSION_DESKTOP=caelum
+# Unloaded even when it ends failed (kded6 exits 1 when the compositor
+# goes first), so the user's lingering user manager keeps nothing of it.
+CollectMode=inactive-or-failed
+
+[Service]
+# Ready once kded6 owns org.kde.kded6; the unit fails if it never does
+# within 15 s. Not Type=dbus with BusName=org.kde.kded6: Plasma's
+# plasma-kded6.service claims that name, and systemd loads one service per
+# bus name and refuses the other ("Two services allocated for the same bus
+# name"). The user's user manager lingers, so after a Plasma session
+# plasma-kded6.service stays loaded and caelum-kded.service would not load;
+# the other way round, a loaded caelum-kded.service would keep Plasma's
+# from loading at the next Plasma login.
+Type=exec
+ExecStart=/bin/sh -c 'XDG_CONFIG_DIRS="@SHAREDIR@/kded:$${XDG_CONFIG_DIRS:-/etc/xdg}" exec /usr/bin/kded6'
+ExecStartPost=/usr/bin/gdbus wait --session --timeout 15 org.kde.kded6
+Restart=on-failure
+Slice=session.slice
+TimeoutStopSec=5

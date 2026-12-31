@@ -1,0 +1,27 @@
+name = "Currents"
+description = "Ink carried by a slow, turning current that never repeats its pattern. The pointer stirs it."
+author = "Caelum"
+fps = 30
+period = 4096
+budget_ms = 1.0
+common = "common.glsl"
+
+# The state: dye colour, advected along a divergence-free velocity field
+# and fed back into itself every frame (it reads its own previous frame).
+[[pass]]
+name = "ink"
+shader = "ink.frag"
+scale = 0.5
+format = "rgba16f"
+channels = ["ink", "noise"]
+
+# Lighting: the dye's density as a height field, shaded like wet paint.
+[[pass]]
+name = "image"
+shader = "image.frag"
+channels = ["ink"]
+
+[params]
+speed = { default = 1.0, min = 0.0, max = 3.0, description = "how fast the current runs" }
+fade = { default = 0.06, min = 0.0, max = 1.0, description = "how fast old ink fades (per second)" }
+stir = { default = 1.0, min = 0.0, max = 4.0, description = "how hard the pointer stirs" }

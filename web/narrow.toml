@@ -1,0 +1,75 @@
+[session]
+desktop_names = ["Caelum", "KDE"]
+autostart = false
+
+[theme]
+accent = "#926ee4"
+selection = "#6c53a6"
+selection_text = "#ffffff"
+window = "#202326"
+view = "#141618"
+button = "#292c30"
+text = "#fcfcfc"
+text_inactive = "#a1a9b1"
+titlebar_active = "#292c30"
+titlebar_inactive = "#202326"
+titlebar_text_active = "#fcfcfc"
+titlebar_text_inactive = "#fcfcfc"
+font = "Noto Sans"
+font_size = 10.0
+monospace_font = "Hack"
+icon_theme = "breeze-dark"
+cursor_theme = "breeze_cursors"
+cursor_size = 24
+corner_radius = 8.0
+
+[windows]
+desktops = ["Desktop 1", "Desktop 2"]
+quick_tile = true
+snap_distance = 10
+
+[windows.decorations]
+buttons_left = ["menu", "on_all_desktops"]
+buttons_right = ["minimize", "maximize", "close"]
+
+[launcher]
+favorites = ["pantheon.desktop", "revelatio.desktop", "gnomon.desktop", "rhapsode.desktop", "theorems.desktop", "ripple.desktop", "table.desktop", "market.desktop", "chip8.desktop", "xiangliu.desktop", "arca.desktop", "wisp.desktop"]
+width = 647
+height = 509
+
+[desktop.wallpaper]
+kind = "color"
+color = "#0b0907"
+
+[desktop.icons]
+enabled = true
+directory = "~/Desktop"
+icon_size = 48
+
+[[output]]
+name = "Screen"
+enabled = true
+mode = "1920x1080@60"
+scale = 1.0
+position = [0, 0]
+
+[[panel]]
+edge = "bottom"
+thickness = 46
+floating = false
+background = "#000000"
+
+[[panel.widget]]
+kind = "launcher"
+icon = "desk-start"
+[[panel.widget]]
+kind = "window_list"
+[[panel.widget]]
+kind = "spacer"
+expand = true
+[[panel.widget]]
+kind = "clock"
+show_date = false
+show_seconds = false
+[[panel.widget]]
+kind = "show_desktop"

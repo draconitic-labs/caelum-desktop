@@ -1,0 +1,107 @@
+--- a/src/wayland/selection/data_device/source.rs
++++ b/src/wayland/selection/data_device/source.rs
+@@ -23,6 +23,7 @@ use crate::utils::{alive_tracker::AliveTracker, IsAlive};
+ use crate::wayland::selection::offer::OfferReplySource;
+ use crate::wayland::selection::seat_data::SeatData;
+ use crate::wayland::selection::source::SelectionSourceProvider;
++use crate::wayland::selection::SelectionTarget;
+ 
+ use super::{DataDeviceHandler, DataDeviceState};
+ 
+@@ -103,7 +104,9 @@ where
+             Some(OfferReplySource::Client(SelectionSourceProvider::DataDevice(set_source)))
+                 if set_source == source =>
+             {
+-                seat_data.set_clipboard_selection::<D>(&data.display_handle, None)
++                seat_data.set_clipboard_selection::<D>(&data.display_handle, None);
++                drop(seat_data);
++                state.new_selection(SelectionTarget::Clipboard, None, seat.clone());
+             }
+             _ => (),
+         }
+--- a/src/wayland/selection/ext_data_control/source.rs
++++ b/src/wayland/selection/ext_data_control/source.rs
+@@ -82,13 +82,13 @@ where
+             None => return,
+         };
+ 
+-        let mut seat_data = seat
+-            .user_data()
+-            .get::<RefCell<SeatData<D::SelectionUserData>>>()
+-            .unwrap()
+-            .borrow_mut();
+-
+         for target in [SelectionTarget::Primary, SelectionTarget::Clipboard] {
++            let mut seat_data = seat
++                .user_data()
++                .get::<RefCell<SeatData<D::SelectionUserData>>>()
++                .unwrap()
++                .borrow_mut();
++
+             let selection = match target {
+                 SelectionTarget::Primary => seat_data.get_primary_selection(),
+                 SelectionTarget::Clipboard => seat_data.get_clipboard_selection(),
+@@ -106,6 +106,8 @@ where
+                             seat_data.set_clipboard_selection::<D>(&data.display_handle, None)
+                         }
+                     }
++                    drop(seat_data);
++                    state.new_selection(target, None, seat.clone());
+                 }
+                 _ => (),
+             };
+--- a/src/wayland/selection/primary_selection/source.rs
++++ b/src/wayland/selection/primary_selection/source.rs
+@@ -7,7 +7,9 @@ use wayland_server::{backend::ClientId, Dispatch, DisplayHandle};
+ 
+ use crate::{
+     input::Seat,
+-    wayland::selection::{offer::OfferReplySource, seat_data::SeatData, source::SelectionSourceProvider},
++    wayland::selection::{
++        offer::OfferReplySource, seat_data::SeatData, source::SelectionSourceProvider, SelectionTarget,
++    },
+ };
+ 
+ use super::{PrimarySelectionHandler, PrimarySelectionState};
+@@ -85,7 +87,9 @@ where
+             Some(OfferReplySource::Client(SelectionSourceProvider::Primary(set_source)))
+                 if set_source == source =>
+             {
+-                seat_data.set_primary_selection::<D>(&data.display_handle, None)
++                seat_data.set_primary_selection::<D>(&data.display_handle, None);
++                drop(seat_data);
++                state.new_selection(SelectionTarget::Primary, None, seat.clone());
+             }
+             _ => (),
+         }
+--- a/src/wayland/selection/wlr_data_control/source.rs
++++ b/src/wayland/selection/wlr_data_control/source.rs
+@@ -81,13 +81,13 @@ where
+             None => return,
+         };
+ 
+-        let mut seat_data = seat
+-            .user_data()
+-            .get::<RefCell<SeatData<D::SelectionUserData>>>()
+-            .unwrap()
+-            .borrow_mut();
+-
+         for target in [SelectionTarget::Primary, SelectionTarget::Clipboard] {
++            let mut seat_data = seat
++                .user_data()
++                .get::<RefCell<SeatData<D::SelectionUserData>>>()
++                .unwrap()
++                .borrow_mut();
++
+             let selection = match target {
+                 SelectionTarget::Primary => seat_data.get_primary_selection(),
+                 SelectionTarget::Clipboard => seat_data.get_clipboard_selection(),
+@@ -105,6 +105,8 @@ where
+                             seat_data.set_clipboard_selection::<D>(&data.display_handle, None)
+                         }
+                     }
++                    drop(seat_data);
++                    state.new_selection(target, None, seat.clone());
+                 }
+                 _ => (),
+             };

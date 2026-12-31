@@ -1,0 +1,12 @@
+[Unit]
+Description=Submitting pending crash events
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+# DrKonqi 6.8.4's drkonqi-sentry-postman.service.
+PartOf=caelum-session.target
+After=caelum-session.target
+ConditionFileIsExecutable=/usr/libexec/drkonqi-sentry-postman
+
+[Service]
+ExecStart=/usr/libexec/drkonqi-sentry-postman
+RuntimeMaxSec=30 minutes
+Restart=no

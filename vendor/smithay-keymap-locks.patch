@@ -1,0 +1,20 @@
+--- a/src/input/keyboard/mod.rs
++++ b/src/input/keyboard/mod.rs
+@@ -774,6 +774,17 @@ impl<D: SeatHandler + 'static> KeyboardHandle<D> {
+         for key in &internal.pressed_keys {
+             state.update_key(*key, xkb::KeyDirection::Down);
+         }
++        // Caps Lock and Num Lock (real modifiers, so the same bits in every
++        // keymap) stay as they are.
++        let locks = internal.xkb.lock().unwrap().state.serialize_mods(xkb::STATE_MODS_LOCKED) & 0xff;
++        state.update_mask(
++            state.serialize_mods(xkb::STATE_MODS_DEPRESSED),
++            0,
++            locks,
++            state.serialize_layout(xkb::STATE_LAYOUT_DEPRESSED),
++            0,
++            state.serialize_layout(xkb::STATE_LAYOUT_LOCKED),
++        );
+ 
+         let led_mapping = LedMapping::from_keymap(&keymap);
+         internal.led_mapping = led_mapping;

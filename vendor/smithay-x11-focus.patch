@@ -1,0 +1,121 @@
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -195,6 +195,8 @@
+             _MOTIF_WM_HINTS,
+             _NET_STARTUP_ID,
+             _NET_WM_WINDOW_OPACITY,
++            _NET_WM_USER_TIME,
++            _NET_WM_USER_TIME_WINDOW,
+ 
+             // server -> client
+             WM_S0,
+@@ -481,6 +483,15 @@
+         let _ = (xwm, window, timestamp);
+     }
+ 
++    /// The X input focus moved into a managed window, its own or a child
++    /// (`FocusIn`; not the focus the pointer or a grab moves). A window in
++    /// ICCCM's globally active model (no input hint, `WM_TAKE_FOCUS`) takes
++    /// the focus itself once asked ([`X11Surface::send_take_focus`]); this
++    /// is how the compositor learns that it did.
++    fn focus_in(&mut self, xwm: XwmId, window: X11Surface) {
++        let _ = (xwm, window);
++    }
++
+     /// Window requests access to the given selection.
+     fn allow_selection_access(&mut self, xwm: XwmId, selection: SelectionTarget) -> bool {
+         let _ = (xwm, selection);
+@@ -1535,6 +1546,13 @@
+                     let states = initial.as_ref().and_then(|r| r.value32());
+                     surface.set_initial_skip_states(states.into_iter().flatten());
+ 
++                    // Its focus changes (`XwmHandler::focus_in`).
++                    conn.change_window_attributes(
++                        win,
++                        &ChangeWindowAttributesAux::new()
++                            .event_mask(EventMask::PROPERTY_CHANGE | EventMask::FOCUS_CHANGE),
++                    )?;
++
+                     // The client's shapes onto the frame (`ShapeNotify`).
+                     if let Err(err) = surface.select_shape() {
+                         warn!(window = ?win, ?err, "Failed to follow the window's shape");
+@@ -2599,6 +2617,21 @@
+ 
+             xwm.dnd.update_screen(&xwm.screen)?;
+         }
++        Event::FocusIn(n) => {
++            use x11rb::protocol::xproto::{NotifyDetail, NotifyMode};
++            // Not the focus a grab moves, nor the pointer's or the root's.
++            if !matches!(n.mode, NotifyMode::GRAB | NotifyMode::UNGRAB)
++                && !matches!(
++                    n.detail,
++                    NotifyDetail::POINTER | NotifyDetail::POINTER_ROOT | NotifyDetail::NONE
++                )
++            {
++                if let Some(surface) = xwm.windows.iter().find(|x| x.window_id() == n.event).cloned() {
++                    drop(_guard);
++                    state.focus_in(xwm_id, surface);
++                }
++            }
++        }
+         Event::ShapeNotify(n) => {
+             if let Some(surface) = xwm
+                 .windows
+--- a/src/xwayland/xwm/surface.rs
++++ b/src/xwayland/xwm/surface.rs
+@@ -954,6 +954,55 @@
+         }
+     }
+ 
++    /// Returns the ICCCM input hint: whether the window wants the
++    /// compositor to give it the input focus (`WM_HINTS.input`, true when
++    /// unset). A window without it takes no input at all, unless it also
++    /// supports `WM_TAKE_FOCUS` ([`Self::supports_take_focus`]): then it
++    /// takes the focus itself when asked (ICCCM's globally active model,
++    /// Java's windows).
++    pub fn accepts_input(&self) -> bool {
++        let state = self.state.lock().unwrap();
++        state.hints.as_ref().and_then(|hints| hints.input).unwrap_or(true)
++    }
++
++    /// Returns whether the window lists `WM_TAKE_FOCUS` in `WM_PROTOCOLS`.
++    pub fn supports_take_focus(&self) -> bool {
++        self.state.lock().unwrap().protocols.contains(&WMProtocol::TakeFocus)
++    }
++
++    /// Asks the window to take the input focus (`WM_TAKE_FOCUS`). A
++    /// globally active window then sets the focus itself if it wants it,
++    /// which [`XwmHandler::focus_in`](super::XwmHandler::focus_in) reports.
++    pub fn send_take_focus(&self) -> Result<(), ConnectionError> {
++        let conn = self.conn.upgrade().ok_or(ConnectionError::UnknownError)?;
++        let event = ClientMessageEvent::new(
++            32,
++            self.window,
++            self.atoms.WM_PROTOCOLS,
++            [self.atoms.WM_TAKE_FOCUS, x11rb::CURRENT_TIME, 0, 0, 0],
++        );
++        conn.send_event(false, self.window, EventMask::NO_EVENT, event)?;
++        conn.flush()
++    }
++
++    /// Returns the window's `_NET_WM_USER_TIME`, read now, from its
++    /// `_NET_WM_USER_TIME_WINDOW` when it names one (GTK's). 0 asks the
++    /// window manager not to focus the window when it maps (EWMH).
++    pub fn user_time(&self) -> Result<Option<u32>, ConnectionError> {
++        let conn = self.conn.upgrade().ok_or(ConnectionError::UnknownError)?;
++        let read = |window: X11Window, atom: Atom, ty: AtomEnum| -> Result<Option<u32>, ConnectionError> {
++            match conn.get_property(false, window, atom, ty, 0, 1)?.reply_unchecked() {
++                Ok(Some(reply)) => Ok(reply.value32().and_then(|mut v| v.next())),
++                Ok(None) | Err(ConnectionError::ParseError(_)) => Ok(None),
++                Err(err) => Err(err),
++            }
++        };
++        let window = read(self.window, self.atoms._NET_WM_USER_TIME_WINDOW, AtomEnum::WINDOW)?
++            .filter(|w| *w != 0)
++            .unwrap_or(self.window);
++        read(window, self.atoms._NET_WM_USER_TIME, AtomEnum::CARDINAL)
++    }
++
+     pub(super) fn update_properties(&self) -> Result<(), ConnectionError> {
+         self.update_title()?;
+         self.update_class()?;

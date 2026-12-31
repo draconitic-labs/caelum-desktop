@@ -1,0 +1,18 @@
+--- a/src/backend/renderer/element/utils/elements.rs
++++ b/src/backend/renderer/element/utils/elements.rs
+@@ -57,8 +57,13 @@ impl<E: Element> Element for RescaleRenderElement<E> {
+         let mut element_geometry = self.element.geometry(scale);
+         // First we make the element relative to the origin
+         element_geometry.loc -= self.origin;
+-        // Then we scale it by our scale
+-        element_geometry = element_geometry.to_f64().upscale(self.scale).to_i32_round();
++        // Then we scale it by our scale: each edge to its nearest pixel, so
++        // that elements side by side still meet without a gap or an overlap
++        let edge = |p: Point<i32, Physical>| p.to_f64().upscale(self.scale).to_i32_round();
++        element_geometry = Rectangle::from_extremities(
++            edge(element_geometry.loc),
++            edge(element_geometry.loc + element_geometry.size),
++        );
+         // At last we move it back to the origin
+         element_geometry.loc += self.origin;
+         element_geometry

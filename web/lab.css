@@ -1,0 +1,7 @@
+/* A lab as a program's window: the instrument, without the page around it. */
+.in-window .fg-skip, .in-window .fg-header, .in-window footer, .in-window .lab-title, .in-window .lab-notes, .in-window .rt-title,
+.in-window .network-link, .in-window .disclaimer-link { display: none !important; }
+.in-window body { min-height: 0; padding: 0; }
+.in-window main { padding: 12px !important; margin: 0 !important; max-width: none !important; }
+.in-window .instrument { margin: 0; }
+html.in-window { scrollbar-width: thin; scrollbar-color: #4c4e51 transparent; }

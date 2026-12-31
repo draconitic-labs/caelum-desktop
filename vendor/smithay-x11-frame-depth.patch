@@ -1,0 +1,117 @@
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -109,6 +109,7 @@
+ use rustix::fs::OFlags;
+ use std::{
+     cmp::Reverse,
++    cell::RefCell,
+     collections::{BinaryHeap, HashMap},
+     fmt,
+     ops::Deref,
+@@ -131,16 +132,15 @@
+         render::{ConnectionExt as _, CreatePictureAux, PictureWrapper},
+         xfixes::ConnectionExt as _,
+         xproto::{
+-            AtomEnum, ChangeWindowAttributesAux, ConfigWindow, ConfigureNotifyEvent, ConfigureWindowAux,
+-            ConnectionExt, CreateGCAux, CreateWindowAux, CursorWrapper, EventMask, FontWrapper,
+-            GcontextWrapper, ImageFormat, PixmapWrapper, PropMode, Property, QueryExtensionReply, Screen,
+-            StackMode, WindowClass, CONFIGURE_NOTIFY_EVENT,
++            AtomEnum, ChangeWindowAttributesAux, Colormap, ColormapAlloc, ConfigWindow, ConfigureNotifyEvent,
++            ConfigureWindowAux, ConnectionExt, CreateGCAux, CreateWindowAux, CursorWrapper, EventMask,
++            FontWrapper, GcontextWrapper, ImageFormat, PixmapWrapper, PropMode, Property, QueryExtensionReply,
++            Screen, StackMode, Visualid, WindowClass, CONFIGURE_NOTIFY_EVENT,
+         },
+         Event,
+     },
+     rust_connection::{ConnectionError, DefaultStream, RustConnection},
+     wrapper::ConnectionExt as _,
+-    COPY_DEPTH_FROM_PARENT,
+ };
+ 
+ mod dnd;
+@@ -548,6 +548,7 @@
+ 
+     pub(crate) unpaired_surfaces: HashMap<u64, X11Window>,
+     sequences_to_ignore: BinaryHeap<Reverse<u16>>,
++    colormaps: RefCell<HashMap<Visualid, Colormap>>,
+ 
+     // selections
+     _xfixes_data: QueryExtensionReply,
+@@ -929,6 +930,7 @@
+             dnd,
+             unpaired_surfaces: Default::default(),
+             sequences_to_ignore: Default::default(),
++            colormaps: Default::default(),
+             windows: Vec::new(),
+             client_list: Vec::new(),
+             client_list_stacking: Vec::new(),
+@@ -1408,6 +1410,21 @@
+ 
+         Err(PrimaryOutputError::OutputUnknown)
+     }
++
++    fn colormap_for_visual(&self, visual: Visualid) -> Result<Colormap, ReplyOrIdError> {
++        // Edition 2021 keeps an `if let` scrutinee's borrow for the `else`.
++        let cached = self.colormaps.borrow().get(&visual).copied();
++        if let Some(colormap) = cached {
++            Ok(colormap)
++        } else {
++            let colormap = self.conn.generate_id()?;
++            self.conn
++                .create_colormap(ColormapAlloc::NONE, colormap, self.screen.root, visual)?
++                .check()?;
++            self.colormaps.borrow_mut().insert(visual, colormap);
++            Ok(colormap)
++        }
++    }
+ }
+ 
+ fn handle_event<D>(
+@@ -1509,14 +1526,23 @@
+             if let Some(surface) = xwm.windows.iter().find(|x| x.window_id() == r.window).cloned() {
+                 if surface.state.lock().unwrap().mapped_onto.is_none() {
+                     // we reparent windows, because a lot of stuff expects, that we do
+-                    let geo = conn.get_geometry(r.window)?.reply()?;
++                    let geo_cookie = conn.get_geometry(r.window)?;
++                    let attrs_cookie = conn.get_window_attributes(r.window)?;
++                    let geo = geo_cookie.reply()?;
++                    let attrs = attrs_cookie.reply()?;
++                    let colormap = xwm.colormap_for_visual(attrs.visual)?;
++
+                     let win = r.window;
+                     let frame_win = conn.generate_id()?;
+-                    let win_aux = CreateWindowAux::new().event_mask(
+-                        EventMask::SUBSTRUCTURE_NOTIFY
+-                            | EventMask::SUBSTRUCTURE_REDIRECT
+-                            | EventMask::PROPERTY_CHANGE,
+-                    );
++                    let win_aux = CreateWindowAux::new()
++                        .event_mask(
++                            EventMask::SUBSTRUCTURE_NOTIFY
++                                | EventMask::SUBSTRUCTURE_REDIRECT
++                                | EventMask::PROPERTY_CHANGE,
++                        )
++                        .colormap(colormap)
++                        .background_pixmap(x11rb::NONE)
++                        .border_pixel(0);
+ 
+                     {
+                         let _guard = scopeguard::guard((), |_| {
+@@ -1525,7 +1551,7 @@
+ 
+                         conn.grab_server()?;
+                         let cookie1 = conn.create_window(
+-                            COPY_DEPTH_FROM_PARENT,
++                            geo.depth,
+                             frame_win,
+                             xwm.screen.root,
+                             geo.x,
+@@ -1534,7 +1560,7 @@
+                             geo.height,
+                             0,
+                             WindowClass::INPUT_OUTPUT,
+-                            x11rb::COPY_FROM_PARENT,
++                            attrs.visual,
+                             &win_aux,
+                         )?;
+                         let cookie2 = conn.reparent_window(win, frame_win, 0, 0)?;

@@ -1,0 +1,20 @@
+[package]
+name = "caelum-sysui"
+description = "Shared pieces of Caelum's system dialogs (polkit agent, portal backend): wisp event-loop glue for D-Bus services, the config theme as a wisp theme, and a private test bus"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[features]
+# A private dbus-daemon for tests; enabled by the dependents' dev-dependencies.
+testbus = []
+
+[dependencies]
+caelum-config.workspace = true
+wisp.workspace = true
+libc.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,33 @@
+[package]
+name = "caelum-lock"
+description = "Caelum's lock screen: ext-session-lock surfaces drawn with wisp, unlocked through PAM"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+caelum-config.workspace = true
+caelum-ipc.workspace = true
+wisp.workspace = true
+libc.workspace = true
+# The lock screen's wallpaper (src/wallpaper.rs): Fedora's default is JPEG
+# XL; JPEG through the decoder the shell already uses; PNG through wisp.
+# moxcms: pure-Rust colour management for embedded ICC profiles (Fedora's
+# F44 wallpaper carries one).
+jxl-oxide = { version = "0.12", features = ["moxcms"] }
+zune-jpeg = "0.5"
+# The greeter's icons (src/icons.rs), as the shell draws them.
+resvg = { version = "0.51", default-features = false }
+
+[dev-dependencies]
+# A private dbus-daemon for the session-button tests.
+caelum-sysui = { workspace = true, features = ["testbus"] }
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "caelum-lock"
+path = "src/main.rs"

@@ -1,0 +1,30 @@
+[Unit]
+Description=Calendar reminders (kalendarac)
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+# org.kde.kalendarac.desktop, but only when there is something to remind
+# of. kalendarac opens every calendar at login, which starts Akonadi: its
+# server and some fifteen agents, 250 MB on a machine whose calendar,
+# contacts and mail are the empty ones Akonadi makes by itself.
+# caelum-reminders.path starts it when that changes. KMail, KOrganizer and
+# the others start Akonadi themselves.
+PartOf=graphical-session.target
+After=caelum-session.target graphical-session.target
+ConditionEnvironment=XDG_SESSION_DESKTOP=caelum
+ConditionFileIsExecutable=/usr/bin/kalendarac
+# The path unit asks at every change of the files; most answers are no.
+StartLimitIntervalSec=0
+ConditionFileIsExecutable=/usr/bin/kde-systemd-start-condition
+
+[Service]
+Type=exec
+# The reminders switch in the calendar apps, as the autostart entry has it.
+ExecCondition=/usr/bin/kde-systemd-start-condition --condition "kalendaracrc:General:Autostart:true"
+# An event or to-do in the default calendar, a contact (birthdays), or any
+# account or calendar besides the default ones.
+ExecCondition=/bin/sh -c ' \
+  grep -qsE "^BEGIN:(VEVENT|VTODO)" "%h/.local/share/apps/korganizer/std.ics" || \
+  ls "%h/.local/share/contacts" 2>/dev/null | grep -q "\\.vcf$$" || \
+  grep -sE "^akonadi_[a-z]+_resource(_[0-9]+)?.AgentType=" "%E/akonadi/agentsrc" | \
+    grep -qvE "^akonadi_(birthdays_resource|(contacts|ical|maildir)_resource_0).AgentType="'
+ExecStart=/usr/bin/kalendarac
+Slice=app.slice

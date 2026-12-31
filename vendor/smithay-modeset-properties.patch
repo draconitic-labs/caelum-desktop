@@ -1,0 +1,189 @@
+--- a/src/backend/drm/compositor/mod.rs
++++ b/src/backend/drm/compositor/mod.rs
+@@ -2723,8 +2723,14 @@ where
+     }
+ 
+     /// Reset the underlying buffers
++    ///
++    /// The cursor plane's buffer is rendered again on its next use, even if
++    /// the cursor element did not change (its colour conversion may have).
+     pub fn reset_buffers(&mut self) {
+         self.swapchain.reset_buffers();
++        if let Some(cursor_state) = self.cursor_state.as_mut() {
++            cursor_state.previous_output_transform = None;
++        }
+     }
+ 
+     /// Reset the age for all buffers.
+--- a/src/backend/drm/surface/atomic.rs
++++ b/src/backend/drm/surface/atomic.rs
+@@ -172,6 +172,10 @@ pub struct AtomicDrmSurface {
+     prop_mapping: Arc<RwLock<PropMapping>>,
+     state: RwLock<State>,
+     pending: RwLock<State>,
++    /// Extra properties every modeset commit carries (`set_modeset_properties`).
++    modeset_props: Mutex<Vec<(drm::control::RawResourceHandle, property::Handle, property::RawValue)>>,
++    /// The next commit is a modeset even if the state is unchanged (`force_modeset`).
++    force_modeset: AtomicBool,
+     pub(super) span: tracing::Span,
+ }
+ 
+@@ -219,6 +223,8 @@ impl AtomicDrmSurface {
+             prop_mapping,
+             state: RwLock::new(state),
+             pending: RwLock::new(pending),
++            modeset_props: Mutex::new(Vec::new()),
++            force_modeset: AtomicBool::new(false),
+             span,
+         };
+ 
+@@ -675,7 +681,20 @@ impl AtomicDrmSurface {
+     }
+ 
+     pub fn commit_pending(&self) -> bool {
+-        *self.pending.read().unwrap() != *self.state.read().unwrap()
++        self.force_modeset.load(Ordering::SeqCst) || *self.pending.read().unwrap() != *self.state.read().unwrap()
++    }
++
++    /// Sets the extra properties every modeset commit carries.
++    pub fn set_modeset_properties(
++        &self,
++        props: Vec<(drm::control::RawResourceHandle, property::Handle, property::RawValue)>,
++    ) {
++        *self.modeset_props.lock().unwrap() = props;
++    }
++
++    /// Makes the next commit a modeset.
++    pub fn force_modeset(&self) {
++        self.force_modeset.store(true, Ordering::SeqCst);
+     }
+ 
+     #[instrument(level = "trace", parent = &self.span, skip(self, planes))]
+@@ -791,22 +810,48 @@ impl AtomicDrmSurface {
+                 &*planes,
+             )?;
+ 
+-            if let Err(err) = self.fd.atomic_commit(
+-                AtomicCommitFlags::ALLOW_MODESET | AtomicCommitFlags::TEST_ONLY,
+-                req.build()?,
+-            ) {
+-                warn!("New screen configuration invalid!:\n\t{:?}\n\t{}\n", req, err);
+-
+-                return Err(Error::TestFailed(self.crtc));
+-            } else {
+-                if current.mode != pending.mode {
+-                    if let Err(err) = self.fd.destroy_property_blob(current.blob.into()) {
+-                        warn!("Failed to destroy old mode property blob: {}", err);
++            // The caller's extra properties ride along; if the driver refuses them, the
++            // commit goes out without them, as it would have without the extras.
++            let extras = self.modeset_props.lock().unwrap().clone();
++            let mut full = req.build()?;
++            for (object, prop, value) in &extras {
++                full.add_raw_property(*object, *prop, *value);
++            }
++            let test = |r: AtomicModeReq| {
++                self.fd
++                    .atomic_commit(AtomicCommitFlags::ALLOW_MODESET | AtomicCommitFlags::TEST_ONLY, r)
++            };
++            let tested = match test(full.clone()) {
++                Ok(()) => Ok(full),
++                Err(err) if !extras.is_empty() => match test(req.build()?) {
++                    Ok(()) => {
++                        warn!(
++                            "Modeset properties {:?} refused ({}); committing without them",
++                            extras, err
++                        );
++                        self.modeset_props.lock().unwrap().clear();
++                        Ok(req.build()?)
+                     }
++                    Err(err) => Err(err),
++                },
++                Err(err) => Err(err),
++            };
++            match tested {
++                Err(err) => {
++                    warn!("New screen configuration invalid!:\n\t{:?}\n\t{}\n", req, err);
++
++                    return Err(Error::TestFailed(self.crtc));
+                 }
++                Ok(full) => {
++                    if current.mode != pending.mode {
++                        if let Err(err) = self.fd.destroy_property_blob(current.blob.into()) {
++                            warn!("Failed to destroy old mode property blob: {}", err);
++                        }
++                    }
+ 
+-                // new config
+-                req
++                    // new config
++                    full
++                }
+             }
+         };
+ 
+@@ -828,7 +873,7 @@ impl AtomicDrmSurface {
+                 } else {
+                     AtomicCommitFlags::ALLOW_MODESET
+                 },
+-                req.build()?,
++                req,
+             )
+             .map_err(|source| {
+                 Error::Access(AccessError {
+@@ -839,6 +884,7 @@ impl AtomicDrmSurface {
+             });
+ 
+         if result.is_ok() {
++            self.force_modeset.store(false, Ordering::SeqCst);
+             *current = pending.clone();
+             for plane in planes.iter() {
+                 if plane.config.is_some() {
+--- a/src/backend/drm/surface/mod.rs
++++ b/src/backend/drm/surface/mod.rs
+@@ -3,7 +3,9 @@ use std::os::unix::io::{AsFd, BorrowedFd};
+ use std::sync::atomic::Ordering;
+ use std::sync::Arc;
+ 
+-use drm::control::{connector, crtc, framebuffer, plane, Device as ControlDevice, Mode, PageFlipFlags};
++use drm::control::{
++    connector, crtc, framebuffer, plane, property, Device as ControlDevice, Mode, PageFlipFlags,
++};
+ use drm::{Device as BasicDevice, DriverCapability};
+ 
+ use libc::dev_t;
+@@ -365,6 +367,35 @@ impl DrmSurface {
+         }
+     }
+ 
++    /// Sets properties every modeset commit of this surface carries beside
++    /// its own: connector, CRTC and plane state another DRM master may have
++    /// left behind (colour space, HDR metadata, colour matrix, link status,
++    /// ...). If a modeset's test commit refuses them, it is retried without
++    /// them and they are dropped. Each entry is an object, one of its
++    /// properties and the raw value.
++    ///
++    /// *Note*: Ignored on legacy devices.
++    pub fn set_modeset_properties(
++        &self,
++        props: Vec<(drm::control::RawResourceHandle, property::Handle, property::RawValue)>,
++    ) {
++        if let DrmSurfaceInternal::Atomic(surf) = &*self.internal {
++            surf.set_modeset_properties(props);
++        }
++    }
++
++    /// Makes the next commit a modeset even if nothing else changed, so the
++    /// modeset properties are applied again (for example to retrain a link
++    /// whose `link-status` went bad). [`DrmSurface::commit_pending`] returns
++    /// `true` until a commit succeeds.
++    ///
++    /// *Note*: Ignored on legacy devices.
++    pub fn force_modeset(&self) {
++        if let DrmSurfaceInternal::Atomic(surf) = &*self.internal {
++            surf.force_modeset();
++        }
++    }
++
+     /// Test a state given a set of framebuffers.
+     ///
+     /// *Note*: This will always return `Ok` for legacy devices if `allow_modeset = false`.

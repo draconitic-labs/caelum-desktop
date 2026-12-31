@@ -1,0 +1,12 @@
+[Unit]
+Description=Start calendar reminders with the first event or account
+Documentation=https://github.com/draconitic-labs/caelum-desktop
+# Not ordered after the session: see caelum-drkonqi-sentry-postman.path.
+PartOf=caelum-session.target
+ConditionEnvironment=XDG_SESSION_DESKTOP=caelum
+
+[Path]
+# caelum-reminders.service looks at what is in them.
+PathChanged=%h/.local/share/apps/korganizer/std.ics
+PathChanged=%h/.local/share/contacts
+PathChanged=%E/akonadi/agentsrc

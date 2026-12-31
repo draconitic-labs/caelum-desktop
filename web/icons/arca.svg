@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Arca: a strongbox. Body, dial with a pointer, handle, feet. -->
+  <rect x="12" y="14" width="104" height="90" rx="16" fill="#080D14" stroke="#4FB3FF" stroke-width="9"/>
+  <circle cx="56" cy="59" r="21" fill="none" stroke="#4FB3FF" stroke-width="9"/>
+  <path d="M56 59 L56 44" stroke="#A8D8FF" stroke-width="7" stroke-linecap="round"/>
+  <path d="M95 45 L95 73" stroke="#4FB3FF" stroke-width="9" stroke-linecap="round"/>
+  <rect x="24" y="106" width="20" height="12" rx="3" fill="#4FB3FF"/>
+  <rect x="84" y="106" width="20" height="12" rx="3" fill="#4FB3FF"/>
+</svg>
